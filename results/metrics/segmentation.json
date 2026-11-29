@@ -1,0 +1,11 @@
+{
+  "input": "data/processed/normalized_corpus.jsonl",
+  "line_mode": "join",
+  "split_on_period": false,
+  "documents": 1971,
+  "sentences": 120508,
+  "ending_single_danda": 97488,
+  "ending_double_danda": 18786,
+  "no_terminator_ending": 1158,
+  "ending_other_terminator": 3076
+}

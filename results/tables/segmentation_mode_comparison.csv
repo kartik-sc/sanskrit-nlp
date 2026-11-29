@@ -1,0 +1,5 @@
+config,sentences,mean_tokens,median_tokens,p95_tokens,max_tokens,pct_len_le_2,pct_len_gt_100,pct_ending_in_terminator
+keep_lines,129482,7.74,6.0,19.0,341,11.82,0.14,92.12
+join_lines,120508,8.31,6.0,20.0,1333,9.68,0.24,99.04
+keep_lines+period,135954,7.37,6.0,19.0,232,14.07,0.09,93.21
+join_lines+period,127396,7.86,6.0,20.0,735,11.45,0.15,99.18
