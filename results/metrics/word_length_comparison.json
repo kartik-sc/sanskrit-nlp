@@ -24,8 +24,8 @@
     "std_token": 3.055891250939643
   },
   "agreement": {
-    "pearson_types": 0.944945031845509,
-    "spearman_types": 0.9071611076299019,
+    "pearson_types": 0.9449450318455075,
+    "spearman_types": 0.9071611076298945,
     "mean_codepoints_per_akshara_types": 2.123231657536045,
     "mean_gap_codepoints_minus_aksharas": 6.489260706643494
   },
@@ -33,14 +33,14 @@
     "accented_types": 1857,
     "mean_gap_accented": 7.096930533117932,
     "mean_gap_unaccented": 6.486413310892818,
-    "gap_vs_n_marks_pearson": 0.9784641851745461
+    "gap_vs_n_marks_pearson": 0.9784641851745605
   },
   "brevity_law": {
-    "spearman_codepoints_vs_log_freq": -0.31360527401511645,
-    "spearman_aksharas_vs_log_freq": -0.3292056084057774,
+    "spearman_codepoints_vs_log_freq": -0.3136052740151167,
+    "spearman_aksharas_vs_log_freq": -0.32920560840577784,
     "note": "negative = frequent words are shorter. Computed over types with freq>=1; hapax-heavy tails can dominate, so also see the freq>=5 row.",
     "types_freq_ge_5": 14268,
-    "spearman_codepoints_vs_log_freq_ge5": -0.19253292020403812,
-    "spearman_aksharas_vs_log_freq_ge5": -0.22354676228931047
+    "spearman_codepoints_vs_log_freq_ge5": -0.19253292020403803,
+    "spearman_aksharas_vs_log_freq_ge5": -0.2235467622893106
   }
 }
