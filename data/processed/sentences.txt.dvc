@@ -1,0 +1,5 @@
+outs:
+- md5: 9fbc17c5dced52e386a17378ed44d650
+  size: 22675285
+  hash: md5
+  path: sentences.txt

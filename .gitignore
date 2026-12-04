@@ -32,3 +32,5 @@ Thumbs.db
 # Temporary diagnostic metrics
 /results/metrics/diagnostic_*.json
 /results/metrics/shuffle_test*.json
+.env
+.dvc/config.local
