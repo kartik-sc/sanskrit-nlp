@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Computational Corpus Analysis and Linguistic Preprocessing of Sanskrit</title>
+<meta name="subject" content="Natural Language Processing Experiential Learning, Phase I">
+<style>
+  :root { --ink: #172027; --muted: #46555f; --accent: #254755; --line: #afbec4; --wash: #eef3f5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); font: 11.5pt/1.44 'Times New Roman', 'Liberation Serif', serif; }
+  @page { size: A4; margin: 0; }
+  .page { position: relative; min-height: 260mm; padding-bottom: 12mm; break-after: page; }
+  .page:last-of-type { break-after: auto; }
+  .folio { position: absolute; bottom: 0; width: 100%; padding-top: 2.4mm; border-top: 0.45pt solid var(--line); display: flex; justify-content: space-between; color: var(--muted); font-size: 9.5pt; }
+  h1, h2, h3, p, figure { margin: 0; }
+  h1 { font-size: 25pt; line-height: 1.13; letter-spacing: -0.25pt; color: var(--accent); margin: 0 0 6mm; }
+  h2 { color: var(--accent); font-size: 16pt; line-height: 1.18; margin: 5mm 0 2mm; }
+  h2:first-child { margin-top: 0; }
+  h3 { font-size: 12.5pt; line-height: 1.2; margin: 3mm 0 1mm; }
+  p { margin-bottom: 3mm; orphans: 3; widows: 3; }
+  p:last-child { margin-bottom: 0; }
+  a { color: inherit; text-decoration: underline; text-underline-offset: 1.5pt; }
+  strong { font-weight: 700; }
+  .sa, [lang="sa"] { font-family: 'Nirmala UI', 'Noto Sans Devanagari', sans-serif; }
+  .chapter { color: var(--muted); font: 9.5pt/1.2 Arial, sans-serif; text-transform: uppercase; letter-spacing: 1.25pt; margin-bottom: 3mm; }
+  .lead { font-size: 12.5pt; line-height: 1.4; }
+  .small { font-size: 10.5pt; line-height: 1.35; }
+  .note { color: var(--muted); font-size: 10.5pt; margin-top: 2mm; }
+  .equation { background: var(--wash); border-left: 2pt solid var(--line); padding: 2mm 3mm; text-align: center; font-size: 12pt; margin: 3mm 0; }
+  .equation math { font-family: 'Cambria Math', serif; }
+  .cover { text-align: center; padding: 17mm 8mm 0; color: var(--accent); }
+  .cover .college { font-size: 23pt; font-weight: 700; margin-bottom: 2mm; }
+  .cover .department { font-size: 13pt; }
+  .cover .divider { width: 38mm; margin: 14mm auto; border: 0; border-top: 1pt solid var(--accent); }
+  .cover h1 { font-size: 31pt; line-height: 1.17; margin-bottom: 7mm; }
+  .cover .course { font-size: 15pt; }
+  .cover .submission { margin-top: 13mm; }
+  .cover table { margin: 5mm auto 9mm; width: 88%; color: var(--ink); }
+  .cover table th, .cover table td { padding: 2.4mm; }
+  .toc { margin-top: 6mm; }
+  .toc a { display: flex; gap: 2mm; align-items: baseline; text-decoration: none; padding: 2.45mm 0; }
+  .toc a span:nth-child(2) { flex: 1; border-bottom: 0.6pt dotted var(--line); }
+  .toc a span:last-child { text-align: right; min-width: 8mm; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; margin: 4mm 0; font-size: 10.6pt; line-height: 1.22; break-inside: avoid; }
+  caption, figcaption { text-align: left; font-size: 10.5pt; line-height: 1.31; color: var(--ink); }
+  caption { margin-bottom: 1.6mm; }
+  th, td { text-align: left; padding: 1.45mm 1.7mm; border-bottom: 0.55pt solid var(--line); vertical-align: top; }
+  th { background: var(--wash); color: var(--accent); }
+  .numbers th:not(:first-child), .numbers td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+  .tight th, .tight td { padding: 1.18mm 1.25mm; }
+  .selected td { background: #e5eff1; font-weight: 700; }
+  figure { margin: 4mm 0; break-inside: avoid; }
+  figure img { width: 100%; height: auto; display: block; }
+  figcaption { margin-top: 1.5mm; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; align-items: start; }
+  .grid2 figure { margin: 2.5mm 0; }
+  .plot-labels { position: relative; }
+  .plot-labels .labels { position: absolute; display: grid; grid-template-columns: repeat(15, 1fr); align-items: center; text-align: center; top: 87.65%; height: 6.9%; inset-inline: 0; padding-left: 10.45%; padding-right: 4.78%; background: white; color: black; font-size: 8.8pt; line-height: 1; }
+  .chart { padding: 2.7mm 3.2mm; border: 0.55pt solid var(--line); }
+  .charttitle { font-size: 10.7pt; font-weight: bold; color: var(--accent); margin-bottom: 1.5mm; }
+  .bars { display: grid; gap: 1.15mm; line-height: 1.18; font: 9pt/1.15 Arial, sans-serif; }
+  .bars > div { display: grid; grid-template-columns: 40mm 1fr 15mm; gap: 2mm; align-items: center; }
+  .grid2 .bars > div { grid-template-columns: 30mm 1fr 12mm; gap: 1.2mm; }
+  .track { display: block; height: 2.4mm; background: #e4ecef; }
+  .track b { display: block; width: var(--w); height: 100%; background: #557b8b; }
+  .bars span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .pipeline { text-align: center; border: 0.6pt solid var(--line); padding: 4mm; font-family: Arial,sans-serif; font-size: 10pt; line-height: 1.33; }
+  .step { background: var(--wash); padding: 2.8mm 2mm; border: 0.5pt solid var(--line); }
+  .pipeline .mainstep { margin: 0 auto; width: 76%; }
+  .pipeline .arrow { color: var(--accent); line-height: 1.05; padding: 1.1mm; font-size: 13pt; }
+  .pipeline .branch { font-weight: 700; color: var(--accent); }
+  .sample { background: var(--wash); padding: 2.5mm 3mm; border-left: 2pt solid var(--line); margin: 2mm 0 3mm; }
+  .sample p { margin-bottom: 1.2mm; }
+  .references p { padding-left: 8mm; text-indent: -8mm; margin-bottom: 3.2mm; }
+  code { font-size: 9.3pt; overflow-wrap: anywhere; }
+  #lexical h1 { font-size: 22pt; letter-spacing: -0.35pt; margin-bottom: 4mm; }
+  #lexical h2 { margin-top: 3mm; }
+  #lexical .tight th, #lexical .tight td { padding-block: 0.8mm; }
+  #lexical figure, #coverage figure { width: 92%; margin: 2mm auto; }
+  #coverage .tight th, #coverage .tight td { padding-block: 0.9mm; }
+  #conclusion table th:first-child { width: 39mm; }
+  @media screen { body { background: #eff2f3; } .page { width: 210mm; min-height: 297mm; padding: 19mm 23mm 30mm; margin: 6mm auto; background: white; } .cover { padding-top: 36mm; } .folio { left: 23mm; bottom: 17mm; width: calc(100% - 46mm); } }
+  @media print {
+    * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .page { width: 210mm; min-height: 296.5mm; padding: 19mm 23mm 30mm; }
+    .cover { padding-top: 36mm; }
+    .folio { left: 23mm; bottom: 17mm; width: calc(100% - 46mm); }
+    figure, table, .sample { break-inside: avoid; }
+    h1, h2, h3 { break-after: avoid; }
+  }
+</style>
+</head>
+<body>
+<!-- Editable report source. Open locally and print to PDF using A4, default margins,
+     browser headers and footers off, and background graphics on. The original PNGs
+     are linked relative to this report directory. Keep page breaks and running folios
+     synchronized with the contents page when editing. -->
+
+<section class="page cover" id="cover">
+  <p class="college">RV College of Engineering</p>
+  <p class="department">Bengaluru<br>Department of Computer Science and Engineering</p>
+  <hr class="divider">
+  <p class="chapter">Phase I Project Report</p>
+  <h1>Computational Corpus Analysis and Linguistic Preprocessing of Sanskrit</h1>
+  <p class="course">Natural Language Processing<br>Experiential Learning</p>
+  <p>Course code: [IS355TBC]</p>
+  <div class="submission">
+    <p><strong>Submitted by</strong></p>
+    <table aria-label="Student details"><thead><tr><th>Student name</th><th>University Seat Number</th></tr></thead><tbody>
+    <tr><td>[Kartik Chandra]</td><td>[1RV24CS123]</td></tr>
+    <tr><td>[Anushka Shukla]</td><td>[1RV24CS042]</td></tr>
+    <tr><td>[Aadhya R]</td><td>[1RV24CS002]</td></tr>
+    </tbody></table>
+    <p><strong>Faculty guide</strong><br>[Dr. Kavi Narayan Murthi and Prof.Parnika J]</p>
+  </div>
+</section>
+
+<section class="page" id="abstract">
+  <h1>Abstract</h1>
+  <p class="lead">This project establishes a reproducible Phase I corpus pipeline for Sanskrit in Devanagari. A 100,424-token pilot was used to verify access, format and counting before acquiring a 1,000,256-token working sample from the Verified Sanskrit subset of AI4Bharat Sangraha. The working sample contains 1,971 records and is predominantly PDF-derived.</p>
+  <p>Profiling found 141,282 punctuation-only token occurrences. The first lexical cleaning pass removed punctuation and filtered numeric, Latin and other invalid forms. The second preserved Vedic accent marks and recovered Sanskrit forms separated by selected internal punctuation. Compared with the first pass, V2 yielded 9,371 additional tokens and 5,209 additional types. The resulting corpus contains 803,139 tokens and 398,164 types, with a type-token ratio of 49.58%. Reaching 50% in-sample token coverage required 27,430 types, compared with 12,416 in the raw baseline, where isolated dandas dominate the frequency ranking.</p>
+  <p>A parallel branch retained punctuation and document boundaries for segmentation. Joining wrapped lines within paragraphs and leaving period splitting disabled yielded 120,508 sentence-like segments. Mean segment length was 8.31 whitespace tokens or 6.71 Devanagari-letter-bearing tokens. Mean V2 word length was 8.58 Unicode code points or 4.11 aksharas under a rule-based approximation. The results characterize the selected corpus and preprocessing decisions. The manual segmentation sample remains unlabelled.</p>
+  <p><strong>Keywords</strong> Sanskrit, corpus analysis, Devanagari, Unicode normalization, lexical coverage, Zipf’s law, sentence segmentation, akshara.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>i</span></footer>
+</section>
+
+<section class="page" id="contents">
+  <h1>Table of Contents</h1>
+  <nav class="toc" aria-label="Table of contents">
+    <a href="#abstract"><span>Abstract</span><span></span><span>i</span></a>
+    <a href="#intro"><span>1. Introduction</span><span></span><span>1</span></a>
+    <a href="#literature"><span>2. Literature Review</span><span></span><span>2</span></a>
+    <a href="#acquisition"><span>3. Corpus Acquisition</span><span></span><span>3</span></a>
+    <a href="#method"><span>4. Experimental Methodology</span><span></span><span>4</span></a>
+    <a href="#preprocessing"><span>5. Corpus Profiling and Preprocessing</span><span></span><span>6</span></a>
+    <a href="#lexical"><span>6. Lexical and Vocabulary Coverage Analysis</span><span></span><span>9</span></a>
+    <a href="#segmentation"><span>7. Sentence Segmentation</span><span></span><span>12</span></a>
+    <a href="#length"><span>8. Word and Sentence Length Analysis</span><span></span><span>14</span></a>
+    <a href="#discussion"><span>9. Scientific Observations and Inferences</span><span></span><span>17</span></a>
+    <a href="#conclusion"><span>10. Limitations, Conclusion and Future Scope</span><span></span><span>20</span></a>
+    <a href="#references"><span>References</span><span></span><span>21</span></a>
+  </nav>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>ii</span></footer>
+</section>
+
+<section class="page" id="intro">
+  <h1>1. Introduction</h1>
+  <h2>1.1 Motivation and language selection</h2>
+  <p>Sanskrit survives in a wide range of textual traditions, including verse, prose and scholarly commentary. Digitized collections make this material available for computational work, and their mixture of source formats makes preprocessing a significant part of the experiment. Sanskrit was selected because it brings together linguistic challenges such as inflection, compounding and sandhi with practical ones such as mixed scripts, optical character recognition (OCR) errors and unreliable line breaks.</p>
+  <p>In Devanagari, a visible orthographic unit can contain several encoded letters and marks. A single whitespace-delimited form may contain a compound or words joined by sandhi. Conversely, source errors can insert a space inside a form. Dandas may delimit verse units as well as prose, and page-layout line breaks in a scanned edition may interrupt either. A pipeline must therefore specify which units it counts and which boundaries it preserves.</p>
+  <h2>1.2 Project objectives</h2>
+  <p>Phase I acquires and verifies a reproducible Sanskrit corpus, quantifies its raw noise and measures how two versions of lexical cleaning change counts and distributions. It computes surface-form frequency, cumulative vocabulary coverage and descriptive rank-frequency fits. It also compares four rule-based boundary configurations and measures word and segment lengths under alternative units.</p>
+  <h2>1.3 Scope</h2>
+  <p>The project uses the same working sample for paired preprocessing comparisons and separates punctuation-preserving segmentation input from the lexical analysis input. The experimental units are sampled records, whitespace forms and heuristic segments. Lemmatization, sandhi resolution, grammatical annotation and training tasks are reserved for later work. The outputs provide a baseline for designing those experiments with explicit data and tokenization assumptions.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>1</span></footer>
+</section>
+
+<section class="page" id="literature">
+  <h1>2. Literature Review</h1>
+  <h2>2.1 Corpora and Sanskrit processing</h2>
+  <p>Khan et al. introduced Sangraha in IndicLLMSuite, which assembled pretraining resources for 22 Indic languages. Sangraha’s Verified component combines text from screened websites, OCR from PDFs and other sources. The Setu pipeline described by the authors performs extraction, cleaning, filtering and deduplication. The public Sanskrit subset provides document-level material, whose mix of sources motivates profiling for digitization artifacts before interpreting counts [1, 2].</p>
+  <p>The Digital Corpus of Sanskrit provides a complementary annotated resource. Krishnan et al. compared its data with analyses from the Sanskrit Heritage Engine to address segmentation and annotation discrepancies [3]. Hellwig and Nehrdich used character-level neural models to split compounds and resolve sandhi [4]. These studies show that lexical segmentation requires information beyond whitespace, on which the present project’s surface-form statistics are based. Unicode’s description of Devanagari orthographic syllables also motivates comparing lengths measured in code points and aksharas [5].</p>
+  <p>Sentence boundaries pose a separate problem. In a metrical sample from the Digital Corpus of Sanskrit, Hellwig found that 85.6% of 9,562 annotated boundaries coincided with single or double dandas [6]. Dandas also mark half-verses and stanzas, so their presence supports a rule-based baseline while leaving open whether a resulting segment is a grammatical sentence. That published rate applies to Hellwig’s sample. The present corpus requires an independent evaluation.</p>
+  <h2>2.2 Statistical patterns of word use</h2>
+  <p>Zipf’s rank-frequency relationship describes an approximate inverse-power decline in frequency with rank [7]. The related law of abbreviation concerns the tendency for more frequent forms to be shorter [8]. This project fits a rank-frequency slope and separately compares length with frequency. A log–log regression summarizes the observed sample. Formal power-law inference calls for justifying a fitted range and testing alternative models [9].</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>2</span></footer>
+</section>
+
+<section class="page" id="acquisition">
+  <h1>3. Corpus Acquisition</h1>
+  <p>The project used the AI4Bharat Sangraha <code>verified/san</code> Parquet shards [1, 2]. Streamed rows supply a document identifier, text and source type. The downloader skipped blank text and read records in order until the token target was reached, retaining the last record in full. The pilot supported schema and text inspection. The larger sample used the same sampling design. Sequential sampling preserves acquisition order and can overrepresent genres or sources concentrated in that order.</p>
+  <table class="numbers tight">
+    <caption><strong>Table 1.</strong> Acquisition statistics for the two samples.</caption>
+    <thead><tr><th>Measure</th><th>Pilot</th><th>Working sample</th></tr></thead>
+    <tbody><tr><td>Target whitespace tokens</td><td>100,000</td><td>1,000,000</td></tr><tr><td>Actual whitespace tokens</td><td>100,424</td><td>1,000,256</td></tr><tr><td>Source records</td><td>198</td><td>1,971</td></tr><tr><td>PDF / web records</td><td>184 / 14</td><td>1,845 / 126</td></tr><tr><td>Source text code points</td><td>840,721</td><td>8,369,023</td></tr><tr><td>Interim text lines</td><td>3,327</td><td>32,324</td></tr><tr><td>Raw JSONL / interim text bytes</td><td>2,314,678 / 2,290,396</td><td>22,917,892 / 22,679,145</td></tr></tbody>
+  </table>
+  <figure>
+    <div class="chart" role="img" aria-label="PDF shares are 93.61 percent of records and 94.76 percent of tokens. Web is the remainder.">
+      <div class="charttitle">Working sample by source type</div>
+      <div class="bars"><div><span>PDF share of records</span><span class="track"><b style="--w:93.61%"></b></span><span>93.61%</span></div><div><span>PDF share of tokens</span><span class="track"><b style="--w:94.76%"></b></span><span>94.76%</span></div></div>
+    </div>
+    <figcaption><strong>Figure 1.</strong> PDF records contribute 947,826 tokens and web records contribute 52,430. The source balance makes PDF extraction and OCR quality particularly consequential.</figcaption>
+  </figure>
+  <p>Raw JSONL retains source records. The interim text uses UTF-8 with LF line endings and blank separators between records. The four pilot and working files matched the acquisition SHA-256 hashes and byte counts. All ten local DVC-managed files matched their pointer MD5 hashes, decoded as strict UTF-8 and contained zero carriage-return bytes. The working acquisition metrics pin dataset revision <code>8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8</code>.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>3</span></footer>
+</section>
+
+<section class="page" id="method">
+  <h1>4. Experimental Methodology</h1>
+  <h2>4.1 Pipeline and experimental inputs</h2>
+  <p>The original JSONL is the acquisition record and the input for corpus profiling. Its interim plain-text counterpart supplies the raw lexical baseline. Normalization produces document-preserving JSONL, which provides the common input for lexical cleaning and segmentation. This design allows punctuation to be removed from lexical counts while retaining it where it is informative for boundaries.</p>
+  <figure>
+    <div class="pipeline" role="img" aria-label="Sangraha acquisition and profiling feed normalization. Normalization branches into lexical cleaning and analysis, and punctuation-based sentence segmentation and evaluation.">
+      <div class="step mainstep"><strong>Verified Sanskrit records</strong><br>Sequential acquisition → raw JSONL and interim text</div>
+      <div class="arrow">↓</div>
+      <div class="step mainstep"><strong>Raw profiling and Unicode normalization</strong><br>Character and token audit → normalized JSONL</div>
+      <div class="grid2"><div class="arrow">↙</div><div class="arrow">↘</div></div>
+      <div class="grid2">
+        <div><div class="step"><span class="branch">Lexical analysis</span><br>V1 filtering and V2 recovery</div><div class="arrow">↓</div><div class="step">Raw / V1 / V2 frequency,<br>coverage and Zipf fits<br>V2 word lengths</div></div>
+        <div><div class="step"><span class="branch">Sentence segmentation</span><br>Punctuation and document boundaries</div><div class="arrow">↓</div><div class="step">Four configurations,<br>segment lengths and error flags<br>Manual review sample</div></div>
+      </div>
+    </div>
+    <figcaption><strong>Figure 2.</strong> Shared normalization branches into task-specific views. Lexical filtering and boundary retention can therefore be evaluated from the same source records.</figcaption>
+  </figure>
+  <h2>4.2 Controlled comparisons</h2>
+  <p>The lexical comparison fixes the sampled records and uses whitespace splitting across raw, V1 and V2. The segmentation comparison keeps the normalized records fixed and varies line joining and period handling. Length comparisons change the counting unit while holding the corresponding inputs fixed. These comparisons support attribution to the specific experimental choices within this corpus.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>4</span></footer>
+</section>
+
+<section class="page">
+  <div class="chapter">Experimental Methodology</div>
+  <h2>4.3 Measurements and validation</h2>
+  <p>Lexical analysis counts surface-form frequencies, orders them by decreasing frequency and resolves ties by Unicode string order. Cumulative counts determine coverage thresholds. A regression on log-transformed ranks and frequencies describes the rank-frequency curve. Word-length statistics use V2 token occurrences. Segment lengths and diagnostics use the final segmentation output, which preserves punctuation and some nonlexical material.</p>
+  <p>The report audit used Git revision <code>49eba8a</code>. It compared recorded metrics with independently counted local artifacts, inspected all ten plots and checked the exported frequency and length tables. Reapplying the final segmentation settings to the normalized records reproduced the text and JSONL segment rows, including their document identifiers and per-record indices. All 25 repository tests passed, covering lexical counts, coverage, Zipf regression, segmentation rules, akshara counting and diagnostic flags. These tests establish behavior on controlled inputs. Corpus-level boundary accuracy requires annotated data.</p>
+  <h2>4.4 Reproducibility and team contributions</h2>
+  <p>Git tracks the analysis scripts, tests, documentation and results. DVC pointers identify the larger datasets, and DagsHub provides their shared remote storage. The documented setup installs the pinned Python dependencies and materializes the data with <code>dvc pull</code>. The acquisition code records the sample choices, and experimental scripts publish structured JSON metrics, CSV tables and PNG plots. The recorded counts and hashes support repeatable checks without a new download.</p>
+  <table>
+    <caption><strong>Table 2.</strong> Team responsibilities documented in the project context.</caption>
+    <thead><tr><th>Team member</th><th>Primary contributions</th></tr></thead>
+    <tbody><tr><td>Member 1</td><td>Acquisition, profiling, cleaning, dataset versioning and integration.</td></tr><tr><td>Member 2</td><td>Frequency, type-token, coverage and Zipf analyses and associated figures.</td></tr><tr><td>Member 3</td><td>Boundary rules, segmentation experiments, length analysis and error diagnostics.</td></tr><tr><td>Shared</td><td>Scientific interpretation, validation, testing and documentation.</td></tr></tbody>
+  </table>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>5</span></footer>
+</section>
+
+<section class="page" id="preprocessing">
+  <h1>5. Corpus Profiling and Preprocessing</h1>
+  <h2>5.1 Character and token audit</h2>
+  <p>Profiling the source text found 8,369,023 Unicode code points, including 6,949,430 classified as Devanagari and 1,001,585 whitespace characters. Tokens were counted using whitespace splitting. Character bins are exclusive under the profiler’s ordered tests. Token flags can overlap, so their percentages describe different features of the same token stream.</p>
+  <div class="grid2">
+    <figure>
+      <div class="chart" role="img" aria-label="Working corpus character classes by percentage">
+        <div class="charttitle">Code-point classes</div>
+        <div class="bars"><div><span>Devanagari</span><span class="track"><b style="--w:83.04%"></b></span><span>83.04%</span></div><div><span>Whitespace</span><span class="track"><b style="--w:11.97%"></b></span><span>11.97%</span></div><div><span>Punctuation</span><span class="track"><b style="--w:2.87%"></b></span><span>2.87%</span></div><div><span>Latin</span><span class="track"><b style="--w:1.21%"></b></span><span>1.21%</span></div><div><span>Numeric</span><span class="track"><b style="--w:0.76%"></b></span><span>0.76%</span></div><div><span>Other</span><span class="track"><b style="--w:0.16%"></b></span><span>0.16%</span></div></div>
+      </div>
+      <figcaption><strong>Figure 3.</strong> Devanagari dominates the code-point count. The smaller bins identify characters that need script- and task-specific handling.</figcaption>
+    </figure>
+    <figure>
+      <div class="chart" role="img" aria-label="Overlapping raw token flags as percentages of all tokens, drawn on a 0 to 20 percent scale">
+        <div class="charttitle">Token flags · 0–20% scale</div>
+        <div class="bars"><div><span>No Devanagari</span><span class="track"><b style="--w:83.2%"></b></span><span>16.64%</span></div><div><span>Punctuation only</span><span class="track"><b style="--w:70.6%"></b></span><span>14.12%</span></div><div><span>Contains number</span><span class="track"><b style="--w:17.9%"></b></span><span>3.58%</span></div><div><span>Contains Latin</span><span class="track"><b style="--w:10.25%"></b></span><span>2.05%</span></div><div><span>Numeric only</span><span class="track"><b style="--w:9.8%"></b></span><span>1.96%</span></div><div><span>Mixed Dev.–Latin</span><span class="track"><b style="--w:0.25%"></b></span><span>0.05%</span></div></div>
+      </div>
+      <figcaption><strong>Figure 4.</strong> Punctuation-only forms dominate the listed noise flags. The overlap between categories precludes summing their shares.</figcaption>
+    </figure>
+  </div>
+  <h2>5.2 Noise, OCR and duplicates</h2>
+  <p>Inspection found stray Latin letters, number-bearing reference forms, editorial signs and probable OCR substitutions or word joins. For example, <span lang="sa">अवसरेsस्मिन्</span> contains a Latin <em>s</em> where an avagraha is plausible. The cleaner discarded that mixed form. A script-based pass cannot identify every wrong Devanagari character, recover missing spaces or distinguish Sanskrit from all other Devanagari text.</p>
+  <p>Duplicate checks found zero repeated document identifiers and zero exact repeated text records. These checks cover complete records. Reprinted passages, internally repeated material and near-duplicates can still contribute to the observed frequencies.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>6</span></footer>
+</section>
+
+<section class="page">
+  <div class="chapter">Corpus Profiling and Preprocessing</div>
+  <h2>5.3 Normalization and Cleaning V1</h2>
+  <p>The normalizer applies Unicode NFC, regularizes line endings and horizontal whitespace, and replaces unwanted controls with spaces while preserving joiners and line structure. It changed the text of 1,970 of 1,971 records, with unchanged aggregate token and type counts in this sample. The normalized JSONL retains source identifiers, source type and punctuation. A separate sentence-ready text export also retains boundary cues.</p>
+  <p>V1 removes standalone punctuation, strips edge punctuation and filters numeric, Latin and other invalid tokens. The intermediate punctuation stage contains 858,974 tokens and 414,551 types, with a TTR of 48.26%. V1’s lexical filter rejects some meaningful accents outside its accepted character range and drops forms with internal separators even when they contain valid material.</p>
+  <h2>5.4 Cleaning V2 and observed transformations</h2>
+  <p>V2 runs on the same normalized JSONL. It admits the Devanagari stress marks U+0951 and U+0952 and accepts applicable combining marks from Vedic Extensions [5]. It preserves admissible Devanagari forms and tests otherwise invalid internally punctuated forms against a set of separators, including hyphens. It accepts a split only if all resulting parts pass the lexical check. The procedure recovers visible parts at punctuation boundaries without attempting general compound decomposition.</p>
+  <table class="tight">
+    <caption><strong>Table 3.</strong> Examples verified in the working and cleaned corpus files.</caption>
+    <thead><tr><th>Raw form</th><th>V1 outcome</th><th>V2 outcome</th></tr></thead>
+    <tbody>
+      <tr><td lang="sa">इति।</td><td><span lang="sa">इति</span>, edge danda stripped</td><td><span lang="sa">इति</span>, edge danda stripped</td></tr>
+      <tr><td lang="sa">तस्मा॑त्</td><td>Removed</td><td><span lang="sa">तस्मा॑त्</span>, accent retained</td></tr>
+      <tr><td lang="sa">घृ॒तस्य॑</td><td>Removed</td><td><span lang="sa">घृ॒तस्य॑</span>, accents retained</td></tr>
+      <tr><td lang="sa">जैमिनीय-संहिता-पाठविशेषाः</td><td>Removed</td><td lang="sa">जैमिनीय संहिता पाठविशेषाः</td></tr>
+      <tr><td lang="sa">अवसरेsस्मिन्</td><td>Removed</td><td>Removed, mixed Latin and Devanagari</td></tr>
+      <tr><td lang="sa">निष्ठा०</td><td>Removed</td><td>Removed, contains a digit</td></tr>
+    </tbody>
+  </table>
+  <p>The two accented examples occur two and five times respectively in V2, matching their raw counts. The hyphenated form appears once in the raw corpus, and the three recovered forms occur contiguously in V2. These examples demonstrate the implemented operations on actual data. Their acceptance gives evidence of retention and splitting, while lexical correctness remains a separate question.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>7</span></footer>
+</section>
+
+<section class="page">
+  <div class="chapter">Corpus Profiling and Preprocessing</div>
+  <h2>5.5 Transformation accounting</h2>
+  <table class="numbers tight">
+    <caption><strong>Table 4.</strong> Recorded cleaning operations. Counts refer to the units named in each row.</caption>
+    <thead><tr><th>Operation or outcome</th><th>V1</th><th>V2</th></tr></thead>
+    <tbody><tr><td>Punctuation-only tokens removed</td><td>141,282</td><td>141,282</td></tr><tr><td>Numeric-bearing tokens removed</td><td>35,409</td><td>35,409</td></tr><tr><td>Tokens with stripped edge punctuation</td><td>57,021</td><td>57,094</td></tr><tr><td>Latin-containing tokens removed</td><td>20,490</td><td>20,490</td></tr><tr><td>Other invalid or mark-only tokens removed</td><td>9,307</td><td>3,828</td></tr><tr><td>Source tokens recovered by splitting</td><td>—</td><td>3,409</td></tr><tr><td>Output words from split source tokens</td><td>—</td><td>7,301</td></tr><tr><td>Vedic-marked tokens counted on direct retention</td><td>—</td><td>2,070</td></tr><tr><td>Records empty in the lexical view</td><td>8</td><td>8</td></tr></tbody>
+  </table>
+  <p>V1 reports its residual invalid and mark-only removals separately. The table combines those two counters for comparison with V2. Edge-stripping counts are transformations, while punctuation, numeric and Latin counters represent removals. The V2 split counter counts input tokens and its output counter counts resulting words.</p>
+  <figure>
+    <div class="chart" role="img" aria-label="Tokens and types retained relative to raw counts, by version">
+      <div class="charttitle">Share retained relative to the raw corpus</div>
+      <div class="bars"><div><span>V1 tokens</span><span class="track"><b style="--w:79.36%"></b></span><span>79.36%</span></div><div><span>V1 types</span><span class="track"><b style="--w:90.11%"></b></span><span>90.11%</span></div><div><span>V2 tokens</span><span class="track"><b style="--w:80.29%"></b></span><span>80.29%</span></div><div><span>V2 types</span><span class="track"><b style="--w:91.30%"></b></span><span>91.30%</span></div></div>
+    </div>
+    <figcaption><strong>Figure 5.</strong> Both lexical passes reduce running tokens proportionally more than unique types. The different retention rates explain the TTR increase.</figcaption>
+  </figure>
+  <p>From raw to V2, token occurrences decrease by 19.71% and unique types by 8.70%. TTR rises from 43.60% to 49.58%, an increase of 5.98 percentage points, because its denominator shrinks faster than its numerator. V2 adds 9,371 tokens and 5,209 types relative to V1, including accented forms and forms recovered at punctuation boundaries.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>8</span></footer>
+</section>
+
+<section class="page" id="lexical">
+  <h1>6. Lexical and Vocabulary Coverage Analysis</h1>
+  <h2>6.1 Type-token accounting</h2>
+  <p>Let <em>W</em> denote the set of observed forms and <em>f</em>(<em>w</em>) the token count of form <em>w</em>. The type-token ratio (TTR) reports the number of distinct surface forms relative to the number of running tokens. Hapax and dis legomena are types with one and two occurrences respectively.</p>
+  <div class="equation"><math aria-label="N equals the sum over W of f of w, V equals the size of W, and TTR is 100 times V divided by N percent"><mi>N</mi><mo>=</mo><munder><mo>∑</mo><mrow><mi>w</mi><mo>∈</mo><mi>W</mi></mrow></munder><mi>f</mi><mo>(</mo><mi>w</mi><mo>)</mo><mo>,</mo><mspace width="1em"/><mi>V</mi><mo>=</mo><mo>|</mo><mi>W</mi><mo>|</mo><mo>,</mo><mspace width="1em"/><mtext>TTR</mtext><mo>=</mo><mfrac><mi>V</mi><mi>N</mi></mfrac><mo>×</mo><mn>100</mn><mo>%</mo></math></div>
+  <table class="numbers tight">
+    <caption><strong>Table 5.</strong> Lexical statistics calculated from raw, V1 and V2 whitespace tokens.</caption>
+    <thead><tr><th>Measure</th><th>Raw</th><th>V1</th><th>V2</th></tr></thead>
+    <tbody><tr><td>Tokens</td><td>1,000,256</td><td>793,768</td><td>803,139</td></tr><tr><td>Types</td><td>436,105</td><td>392,955</td><td>398,164</td></tr><tr><td>TTR</td><td>43.60%</td><td>49.51%</td><td>49.58%</td></tr><tr><td>Hapax legomena</td><td>375,452</td><td>336,431</td><td>340,964</td></tr><tr><td>Hapax share of types</td><td>86.09%</td><td>85.62%</td><td>85.63%</td></tr><tr><td>Dis legomena</td><td>30,510</td><td>28,347</td><td>28,707</td></tr><tr><td>Zipf exponent <em>s</em></td><td>0.4543</td><td>0.4626</td><td>0.4622</td></tr><tr><td>Log–log <em>R</em><sup>2</sup></td><td>0.7375</td><td>0.7474</td><td>0.7471</td></tr></tbody>
+  </table>
+  <h2>6.2 Most frequent forms</h2>
+  <p>Raw ranks 1 and 2 were <span lang="sa">।</span> (88,319) and <span lang="sa">॥</span> (23,535). The top three V2 forms were <span lang="sa">इति</span> (13,630), <span lang="sa">न</span> (11,896) and <span lang="sa">च</span> (10,894), compared with 13,605, 11,860 and 10,871 in V1. In raw, <span lang="sa">इति</span> ranked third overall with 13,181 occurrences.</p>
+  <figure>
+    <div class="plot-labels"><img src="../results/plots/top_words_comparison.png" alt="Counts for the 15 highest-ranking cleaned forms in V1 and V2."><div class="labels" lang="sa"><span>इति</span><span>न</span><span>च</span><span>वा</span><span>तु</span><span>एव</span><span>तथा</span><span>स</span><span>हि</span><span>तत्र</span><span>भवति</span><span>एवं</span><span>यथा</span><span>तस्य</span><span>ते</span></div></div>
+    <figcaption><strong>Figure 6.</strong> Repository V1–V2 frequency comparison, with Devanagari tick labels typeset for the report. The largest counts change little between the lexical passes.</figcaption>
+  </figure>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>9</span></footer>
+</section>
+
+<section class="page" id="coverage">
+  <div class="chapter">Lexical and Vocabulary Coverage Analysis</div>
+  <h2>6.3 Cumulative vocabulary coverage</h2>
+  <p>Coverage is the fraction of tokens accounted for by the <em>k</em> highest-frequency types. Each threshold <em>τ</em> uses the smallest rank that attains it.</p>
+  <div class="equation"><math aria-label="Coverage at k is the sum of the first k frequencies divided by N; k tau is the minimum k reaching tau"><mi>Cov</mi><mo>(</mo><mi>k</mi><mo>)</mo><mo>=</mo><mfrac><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>k</mi></munderover><mi>f</mi><mo>(</mo><msub><mi>w</mi><mi>i</mi></msub><mo>)</mo></mrow><mi>N</mi></mfrac><mo>,</mo><mspace width="1em"/><msub><mi>k</mi><mi>τ</mi></msub><mo>=</mo><mi>min</mi><mo>{</mo><mi>k</mi><mo>:</mo><mi>Cov</mi><mo>(</mo><mi>k</mi><mo>)</mo><mo>≥</mo><mi>τ</mi><mo>}</mo></math></div>
+  <table class="numbers tight">
+    <caption><strong>Table 6.</strong> Minimum types for each token coverage target, with share of that corpus’s vocabulary in parentheses.</caption>
+    <thead><tr><th>Target</th><th>Raw</th><th>V1</th><th>V2</th></tr></thead>
+    <tbody><tr><td>10%</td><td>2 (&lt;0.01%)</td><td>25 (0.01%)</td><td>25 (0.01%)</td></tr><tr><td>25%</td><td>90 (0.02%)</td><td>797 (0.20%)</td><td>816 (0.20%)</td></tr><tr><td>50%</td><td>12,416 (2.85%)</td><td>26,924 (6.85%)</td><td>27,430 (6.89%)</td></tr><tr><td>75%</td><td>186,041 (42.66%)</td><td>194,513 (49.50%)</td><td>197,380 (49.57%)</td></tr><tr><td>90%</td><td>336,080 (77.06%)</td><td>313,579 (79.80%)</td><td>317,851 (79.83%)</td></tr><tr><td>95%</td><td>386,093 (88.53%)</td><td>353,267 (89.90%)</td><td>358,008 (89.91%)</td></tr><tr><td>99%</td><td>426,103 (97.71%)</td><td>385,018 (97.98%)</td><td>390,133 (97.98%)</td></tr></tbody>
+  </table>
+  <figure>
+    <img src="../results/plots/vocabulary_coverage.png" alt="Cumulative token coverage for raw, V1, and V2 by vocabulary rank on a logarithmic axis.">
+    <figcaption><strong>Figure 7.</strong> The raw frequency head reaches 10% coverage with two forms, while both cleaned corpora require 25. The two cleaned curves remain close across the rank range.</figcaption>
+  </figure>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>10</span></footer>
+</section>
+
+<section class="page">
+  <div class="chapter">Lexical and Vocabulary Coverage Analysis</div>
+  <h2>6.4 Rank-frequency fit</h2>
+  <p>The empirical approximation uses <em>f</em>(<em>r</em>) ≈ <em>C</em>/<em>r</em><sup><em>s</em></sup> for rank <em>r</em>. Ordinary least squares fits all ranks in base-10 log coordinates. Let <em>y</em><sub><em>i</em></sub> denote a log frequency, <em>ŷ</em><sub><em>i</em></sub> its fitted value and <em>ȳ</em> the average log frequency. The exponent is the negative slope and <em>R</em><sup>2</sup> measures explained variation in log frequencies.</p>
+  <div class="equation"><math aria-label="Log frequency equals log C minus s times log rank; R squared is one minus residual over total sum of squares"><msub><mi>log</mi><mn>10</mn></msub><mi>f</mi><mo>=</mo><msub><mi>log</mi><mn>10</mn></msub><mi>C</mi><mo>−</mo><mi>s</mi><msub><mi>log</mi><mn>10</mn></msub><mi>r</mi><mo>,</mo><mspace width="1em"/><msup><mi>R</mi><mn>2</mn></msup><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mo>∑</mo><msup><mrow><mo>(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><msub><mi>ŷ</mi><mi>i</mi></msub><mo>)</mo></mrow><mn>2</mn></msup></mrow><mrow><mo>∑</mo><msup><mrow><mo>(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mi>ȳ</mi><mo>)</mo></mrow><mn>2</mn></msup></mrow></mfrac></math></div>
+  <figure>
+    <img src="../results/plots/zipfs_law.png" alt="Log-log frequency by rank for the three corpus versions and an inverse-rank reference line.">
+    <figcaption><strong>Figure 8.</strong> The raw ranking has a pronounced punctuation head, while all three empirical curves flatten at frequency one. The dashed line is the ideal inverse-rank reference.</figcaption>
+  </figure>
+  <p>The fitted exponents are 0.4543 for raw, 0.4626 for V1 and 0.4622 for V2. Their corresponding <em>R</em><sup>2</sup> values are 0.7375, 0.7474 and 0.7471. Cleaning changes the head visibly but moves the all-rank fit only slightly. The large singleton plateau helps explain why a single slope describes the distribution only approximately [7, 9].</p>
+  <p>The full ranked CSVs, <code>frequency_full_raw.csv</code>, <code>frequency_full_cleaned_v1.csv</code> and <code>frequency_full_cleaned_v2.csv</code>, are supplementary deliverables in <code>results/tables/</code>. Each lists rank, form, frequency and percentage. Top-500 and comparative top-50 tables provide smaller views.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>11</span></footer>
+</section>
+
+<section class="page" id="segmentation">
+  <h1>7. Sentence Segmentation</h1>
+  <h2>7.1 Boundary rules</h2>
+  <p>The segmenter processes normalized JSONL one document at a time. The <em>keep</em> mode treats each non-empty line separately. The <em>join</em> mode joins consecutive non-empty lines with a space and stops at blank lines. Within each resulting unit, a run of single or double dandas forms one boundary. A following Arabic or Devanagari verse number, including forms such as <span lang="sa">१.२</span>, stays attached when followed by a danda run.</p>
+  <p>Question and exclamation marks split before whitespace, an accepted closing character or the end of the unit. The optional period rule uses the same context. Closing quotes and brackets attach to the segment on their left. A fragment without letters is appended to the preceding segment if one exists within the current unit. Remaining text at a paragraph or document boundary can be emitted without an explicit terminator.</p>
+  <h2>7.2 Configuration comparison</h2>
+  <table class="numbers tight">
+    <caption><strong>Table 7.</strong> Four segmentation settings evaluated on the same records. Lengths are in whitespace tokens.</caption>
+    <thead><tr><th>Configuration</th><th>Segments</th><th>Mean</th><th>Median</th><th>p95</th><th>Max</th><th>≤2</th><th>&gt;100</th><th>Terminated</th></tr></thead>
+    <tbody><tr><td>Keep</td><td>129,482</td><td>7.74</td><td>6</td><td>19</td><td>341</td><td>11.82%</td><td>0.14%</td><td>92.12%</td></tr><tr class="selected"><td>Join</td><td>120,508</td><td>8.31</td><td>6</td><td>20</td><td>1,333</td><td>9.68%</td><td>0.24%</td><td>99.04%</td></tr><tr><td>Keep + period</td><td>135,954</td><td>7.37</td><td>6</td><td>19</td><td>232</td><td>14.07%</td><td>0.09%</td><td>93.21%</td></tr><tr><td>Join + period</td><td>127,396</td><td>7.86</td><td>6</td><td>20</td><td>735</td><td>11.45%</td><td>0.15%</td><td>99.18%</td></tr></tbody>
+  </table>
+  <p>Joining lines with period splitting off yielded 8,974 fewer segments than keeping lines. It increased the proportion with terminators and reduced the share of very short segments. This setting aligns with a PDF-heavy corpus where line wrapping can cut through text units. It also increases the maximum length and the share over 100 tokens. Turning on period splitting in join mode reduced the maximum to 735 and produced 6,888 additional segments, including more short ones. The final configuration limits splits at line wraps and abbreviation periods while accepting a longer tail.</p>
+  <h2>7.3 Examples from the final output</h2>
+  <div class="sample">
+    <p lang="sa">अथार्थालङ्कारप्रस्तावनामाह - शब्दालङ्कृतिभिः कामं सरस्वत्येक कुण्डला ।</p>
+    <p lang="sa">द्वितीयकुण्डलार्थं तद् ब्रूमोऽर्थालङ्कृतीरिमाः ॥ १ ॥</p>
+    <p lang="sa">यथा - १ व. शब्द निष्ठा० ।</p>
+  </div>
+  <p>The first two output lines come from a source passage with a hard break after the hyphen. Joining keeps the introductory text with the first half-verse, and the verse number stays with the second. The third line retains the period in <span lang="sa">व.</span>, a variant-reading siglum.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>12</span></footer>
+</section>
+
+<section class="page">
+  <div class="chapter">Sentence Segmentation</div>
+  <h2>7.4 Final output and error analysis</h2>
+  <p>The final run produced 120,508 sentence-like segments from 1,971 records. After trailing closing characters are ignored, 97,488 end in the single-danda code point, 18,786 in the double-danda code point, 3,076 in another terminator and 1,158 without a recognized terminator. The report groups endings by their final code point, so multiple single dandas belong to the single-danda class. The JSONL provides <code>doc_id</code>, within-document index and segment text. The corresponding text file has one segment per line.</p>
+  <table class="numbers tight">
+    <caption><strong>Table 8.</strong> Automatic review flags on the final output. Flags overlap.</caption>
+    <thead><tr><th>Flag</th><th>Segments</th><th>Share</th></tr></thead>
+    <tbody><tr><td>Contains digits</td><td>23,368</td><td>19.39%</td></tr><tr><td>At most two whitespace tokens</td><td>11,661</td><td>9.68%</td></tr><tr><td>Starts with punctuation</td><td>7,076</td><td>5.87%</td></tr><tr><td>Starts with a number</td><td>3,793</td><td>3.15%</td></tr><tr><td>Contains Latin text</td><td>1,627</td><td>1.35%</td></tr><tr><td>No recognized terminator</td><td>1,158</td><td>0.96%</td></tr><tr><td>Multiple danda runs after verse-number handling</td><td>969</td><td>0.80%</td></tr><tr><td>Over 100 whitespace tokens</td><td>286</td><td>0.24%</td></tr></tbody>
+  </table>
+  <p>Digits can be valid verse numbering or indices in a critical apparatus. Short units can be headings such as <span lang="sa">अथाष्टमस्तरङ्गः ।</span> or list entries. Longer units include apparatus passages with periods and OCR-damaged regions with scarce punctuation. The flags identify examples to inspect, and both flagged and unflagged segments can have valid or invalid boundaries.</p>
+  <h2>7.5 Manual evaluation status</h2>
+  <p>The repository contains a seeded random sample of 200 segments with fields for a review label and note. All 200 labels are blank. No manual accuracy, precision, recall or F-score was available. A future boundary evaluation can mark over-splits and under-splits in context and report separately on verse, prose and apparatus. Terminator counts and short-segment rates remain descriptive properties of the outputs.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>13</span></footer>
+</section>
+
+<section class="page" id="length">
+  <h1>8. Word and Sentence Length Analysis</h1>
+  <h2>8.1 Word length units and distributions</h2>
+  <p>Word lengths use all 803,139 V2 token occurrences. A Unicode code-point count includes consonants, dependent vowel signs, viramas, accents and joiners. The implemented akshara approximation recognizes optional consonant–virama chains, a base and trailing marks [5]. The conjunct <span lang="sa">क्ष</span> has three code points and one recognized akshara. Sixteen tokens consisting only of avagraha runs account for the zero-akshara minimum.</p>
+  <table class="numbers tight">
+    <caption><strong>Table 9.</strong> Word token lengths. SD is population standard deviation.</caption>
+    <thead><tr><th>Unit</th><th>Mean</th><th>Median</th><th>Mode</th><th>SD</th><th>p5</th><th>p25</th><th>p75</th><th>p95</th><th>p99</th><th>Range</th></tr></thead>
+    <tbody><tr><td>Code points</td><td>8.58</td><td>7</td><td>6</td><td>6.78</td><td>2</td><td>4</td><td>11</td><td>21</td><td>34</td><td>1–229</td></tr><tr><td>Aksharas</td><td>4.11</td><td>3</td><td>2</td><td>3.06</td><td>1</td><td>2</td><td>5</td><td>10</td><td>16</td><td>0–99</td></tr></tbody>
+  </table>
+  <div class="grid2">
+    <figure><img src="../results/plots/working_1m_word_length_codepoints.png" alt="Frequency histogram of V2 word token length in code points."><figcaption><strong>Figure 9.</strong> Code-point lengths concentrate near the low end. The display omits 3,544 tokens above 40 code points.</figcaption></figure>
+    <figure><img src="../results/plots/working_1m_word_length_aksharas.png" alt="Frequency histogram of V2 word token length in aksharas."><figcaption><strong>Figure 10.</strong> Akshara lengths cluster around two to five units. The display omits 788 tokens above 25 aksharas.</figcaption></figure>
+  </div>
+  <div class="grid2">
+    <figure><img src="../results/plots/working_1m_codepoints_vs_aksharas.png" alt="Heatmap of V2 types by code-point and akshara lengths."><figcaption><strong>Figure 11.</strong> The pairwise type counts form a diagonal band, with a range of code-point counts at each akshara length. The displayed axes are capped at 40 and 25.</figcaption></figure>
+    <div><h3>Agreement between units</h3><p>The type-level Pearson and Spearman correlations are 0.945 and 0.907. The mean type-level code-point count divided by the corresponding mean akshara count is 2.123. That aggregate relationship coexists with differences between individual forms, depending on their conjuncts and marks.</p><p>Maxima of 229 code points and 99 aksharas include unusually long written forms. Compounding and missing spaces give plausible explanations for parts of this tail.</p></div>
+  </div>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>14</span></footer>
+</section>
+
+<section class="page">
+  <div class="chapter">Word and Sentence Length Analysis</div>
+  <h2>8.2 Segment length and the long tail</h2>
+  <p>Whitespace length counts every token in a segment, including isolated punctuation and numbers. The lexical count strips edge punctuation and counts a token when it contains a Devanagari letter. Mixed forms can still qualify. This operational measure approximates lexical length for the segments and uses different input and filtering from the V2 corpus.</p>
+  <table class="numbers tight">
+    <caption><strong>Table 10.</strong> Length statistics across 120,508 segments. SD is population standard deviation.</caption>
+    <thead><tr><th>Unit</th><th>Mean</th><th>Median</th><th>Mode</th><th>SD</th><th>p5</th><th>p25</th><th>p75</th><th>p95</th><th>p99</th><th>Range</th></tr></thead>
+    <tbody><tr><td>Whitespace tokens</td><td>8.31</td><td>6</td><td>5</td><td>13.17</td><td>2</td><td>4</td><td>9</td><td>20</td><td>45</td><td>1–1,333</td></tr><tr><td>Lexical words</td><td>6.71</td><td>5</td><td>4</td><td>11.21</td><td>1</td><td>3</td><td>8</td><td>18</td><td>39</td><td>0–1,072</td></tr></tbody>
+  </table>
+  <div class="grid2">
+    <figure><img src="../results/plots/working_1m_sentence_length_words.png" alt="Linear histogram of segment lengths in whitespace tokens."><figcaption><strong>Figure 12.</strong> The linear display shows the concentration in short segments and omits 118 lengths above 150 tokens.</figcaption></figure>
+    <figure><img src="../results/plots/working_1m_sentence_length_words_log.png" alt="Log-log plot of segment lengths in whitespace tokens, including the full tail."><figcaption><strong>Figure 13.</strong> The full-range log–log view reveals rare long segments beyond the range of the linear histogram.</figcaption></figure>
+  </div>
+  <p>The whitespace count exceeds the lexical count by 1.60 tokens per segment on average. Standalone dandas, verse numbers and tokens lacking Devanagari letters contribute to this gap. Both distributions are right-skewed. The whitespace median is six and p95 is 20, while the maximum reaches 1,333. The shift in median and percentiles under lexical counting shows that the choice of units affects the distribution beyond a few extreme cases.</p>
+  <p>Length percentiles describe the output units of the adopted boundary rules. Since some segments contain headings, half-verses or multiple poorly punctuated clauses, a model trained on these units would inherit variation in both content and granularity.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>15</span></footer>
+</section>
+
+<section class="page">
+  <div class="chapter">Word and Sentence Length Analysis</div>
+  <h2>8.3 Types, tokens and the law of abbreviation</h2>
+  <p>Counting each V2 type once gives mean lengths of 12.27 code points and 5.78 aksharas. Weighting by occurrence gives 8.58 and 4.11. The differences are consistent with shorter forms receiving greater weight in the running text.</p>
+  <figure><img src="../results/plots/working_1m_types_vs_tokens.png" alt="Overlaid type-weighted and token-weighted distributions for code points and aksharas."><figcaption><strong>Figure 14.</strong> Token-weighted distributions are shifted toward shorter forms. The last bins pool lengths at or above 30 code points and 20 aksharas.</figcaption></figure>
+  <figure><img src="../results/plots/working_1m_brevity_law.png" alt="Average base-10 log frequency at each word length, for code points and aksharas."><figcaption><strong>Figure 15.</strong> Average log frequency declines across much of the short-length range and levels toward the singleton-heavy tail. The point at zero aksharas represents avagraha-only types.</figcaption></figure>
+  <p>Spearman’s rank correlations of length with log frequency are −0.314 for code points and −0.329 for aksharas. Among the 14,268 forms appearing at least five times, these become −0.193 and −0.224. Both comparisons are consistent with the law of abbreviation [8]. The reduction in magnitude on the more frequent subset shows sensitivity to the mix of rare forms. The numerical advantage of aksharas is small and is descriptive for this corpus.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>16</span></footer>
+</section>
+
+<section class="page" id="discussion">
+  <h1>9. Scientific Observations and Inferences</h1>
+  <h2>9.1 Punctuation changes coverage most at low ranks</h2>
+  <p>The two raw danda types account for 111,854 occurrences, or 11.18% of all raw tokens. At 50% token coverage, 27,430 types are needed in V2 against 12,416 in raw, a little over twice as many. At 90%, the absolute V2 threshold is lower than the raw threshold, but the required share of the corresponding vocabulary rises from 77.06% to 79.83%. A frequency budget can therefore lead to different conclusions depending on the point on the curve and whether the budget is expressed as a count or a vocabulary share.</p>
+  <p>Raw frequency estimates are appropriate for describing what the digitized stream contains, including orthographic delimiters. Using the raw head to size a lexical inventory would overstate what a small vocabulary covers because it credits frequently repeated nonlexical tokens. Conversely, retaining those delimiters in the segmentation branch preserves evidence that would be lost if the lexical view were used as input. The two tasks benefit from different treatment of the same characters.</p>
+  <h2>9.2 Rare forms constrain a surface vocabulary</h2>
+  <p>In V2, the 340,964 hapax and 28,707 dis legomena account for 92.84% of types. Hapax alone account for 42.45% of token occurrences. This is relevant to Phase II because a model that allocates one parameter vector per complete form would have little evidence for most entries. The observed coverage thresholds describe the training corpus itself. Coverage on new documents could change with source, genre and the chosen segmentation scheme.</p>
+  <p>Inflection, compounds and unresolved sandhi are plausible contributors to the rare-form inventory [3, 4]. OCR and spelling variation can also introduce rare variants, and the sequential sample can oversample the vocabulary of particular editions. No experiment in Phase I partitions the tail by cause. An annotated sample of rare types or a controlled comparison with lemmatized and sandhi-segmented views could estimate how much each explanation contributes.</p>
+  <h2>9.3 An all-rank slope is sensitive to the tail</h2>
+  <p>The exponent shifts by less than 0.01 between raw and V2 even though their first-decile coverage differs sharply. All-rank regression assigns each type one observation. With more than 85% of V2 types lying on the frequency-one plateau, the regression can remain fairly stable while head concentration changes substantially. The fitted slope and the coverage curve answer complementary questions. The observed <em>R</em><sup>2</sup> describes fit within this setup, and establishing a distributional law would require modelling the frequency range and comparing alternatives [9].</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>17</span></footer>
+</section>
+
+<section class="page">
+  <div class="chapter">Scientific Observations and Inferences</div>
+  <h2>9.4 Cleaning changes the evidence available for modelling</h2>
+  <p>The normalized and raw stages have the same aggregate token and type counts. The intermediate punctuation stage accounts for most of the first TTR rise, from 43.60% to 48.26%. This pattern identifies filtering as the main source of the change in the ratio. An increase in TTR can result from removing repeated delimiters even while the number of types decreases. It should be interpreted jointly with token counts, vocabulary size and the frequency distribution.</p>
+  <p>V2 increased token counts by 1.18% and type counts by 1.33% relative to V1. The dominant lexical forms changed by tens of occurrences, while the higher V2 vocabulary count required an additional 506 types to reach 50% coverage and 4,272 to reach 90%. The summed effect is consistent with most change occurring outside the highest-frequency forms. Individual changes can also arise when stripping or splitting punctuation merges a recovered form with one already counted.</p>
+  <h2>9.5 Accent retention protects a linguistically specific signal</h2>
+  <p>V2 records 2,070 directly retained Vedic-marked token occurrences. That is about 0.26% of V2 tokens. Despite their small numerical share, dropping these forms changes whether the lexical view preserves accent notation needed for analyses of accented texts. The paired forms <span lang="sa">तस्मा॑त्</span> and <span lang="sa">घृ॒तस्य॑</span> show that the increase includes restoring actual accent-bearing material. The counts measure what passes the filter. They cannot establish the completeness of accent recovery from the PDF sources or the accuracy of individual OCR marks.</p>
+  <p>Hyphen recovery opens a related trade-off. In the verified <span lang="sa">जैमिनीय-संहिता-पाठविशेषाः</span> example, V1 lost the entire form, while V2 retains three parts. Applying a uniform punctuation rule salvages readable forms, and it can also divide editorial conventions without measuring the intended lexical boundaries. An audit stratified by separator and by source type would estimate whether recovered pieces are useful for the intended tasks.</p>
+  <h2>9.6 Source bias survives script filtering</h2>
+  <p>PDF-derived records account for 94.76% of the raw token occurrences. Zero exact duplicate records and removal of 20,490 Latin-bearing tokens are useful integrity checks with limited scope. Devanagari OCR substitutions, missing whitespace and repeated passages across editions can survive both. Variant-reading apparatus can be valid text for philological work while still being unsuitable for comparisons of prose length. Keeping document provenance enables future source-stratified audits without discarding the original reading.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>18</span></footer>
+</section>
+
+<section class="page">
+  <div class="chapter">Scientific Observations and Inferences</div>
+  <h2>9.7 Segment length reveals competing boundary errors</h2>
+  <p>Join mode nearly eliminates output units ending without conventional punctuation compared with keep mode, but it pushes the maximum from 341 to 1,333 whitespace tokens. The two effects are compatible. Joining prevents cuts at wrapped lines, and it leaves long passages joined when OCR or editorial style supplies few recognized terminators. Period splitting reduces the maximum and introduces additional short segments. That pattern motivates reviewing punctuation-poor passages and abbreviation-rich passages together when evaluating segmentation settings.</p>
+  <p>Diagnostic categories mix legitimate structure with probable errors. Verse numbering can trigger a digit flag, while headings can trigger the short flag. The very long examples include OCR-damaged passages and editorial blocks. These observations support sampling across the tails and source genres during manual review. They leave the prevalence of missed and spurious grammatical boundaries unresolved. The 200-row sample can support initial categorization once reviewed in context.</p>
+  <h2>9.8 Measurement units answer different questions</h2>
+  <p>Code-point length is an encoding measurement, and akshara length approximates orthographic structure. The difference between their means, 8.58 versus 4.11 at the token level, follows from the multiple encoded elements that can make one written unit. The type-level comparison found 119 distinct code-point lengths and 64 akshara lengths. Their high rank agreement supports broadly similar ordering, even though the distributions have different scales and resolution.</p>
+  <p>The 1,857 accented types show a mean code-point-minus-akshara gap of 7.10, compared with 6.49 for other types. The contrast is consistent with the extra encoded marks. Base length and other marks could also explain some of the difference. Holding the base form constant or comparing paired accented and unaccented variants would better isolate the contribution of accent notation.</p>
+  <p>The two length units agree in the direction of the frequency–length relationship, and the less negative correlations after excluding types below frequency five show sensitivity to the singleton-heavy sample. This strengthens the case for reporting frequency-conditioned summaries with both length units. It also separates a descriptive pattern of the observed forms from any claim about pronunciation or a causal law of word formation.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>19</span></footer>
+</section>
+
+<section class="page" id="conclusion">
+  <h1>10. Limitations, Conclusion and Future Scope</h1>
+  <h2>10.1 Limitations and conclusion</h2>
+  <p>Phase I produced an integrity-checked Sanskrit sample, measured the effects of two cleaning passes, computed frequency and coverage baselines and compared four segmentation settings. The pipeline preserves provenance and supplies distinct lexical and boundary-ready datasets. V2 preserves accent-bearing and punctuation-separated forms that V1 can lose. The selected segmentation configuration respects paragraph and document boundaries and yields text units suitable for further review.</p>
+  <p>The scope is bounded by sequential sampling, a strong PDF skew, residual OCR and editorial material, and whitespace-defined lexical units. Duplicate checks cover exact records. The segmenter and akshara count use rule-based approximations, and the manual boundary evaluation remains pending. The reported lexical and length statistics describe the sampled and processed corpus.</p>
+  <h2>10.2 Final datasets and deliverables</h2>
+  <table class="tight">
+    <caption><strong>Table 11.</strong> Deliverable inventory at revision <code>49eba8a</code>.</caption>
+    <thead><tr><th>Location</th><th>Contents</th></tr></thead>
+    <tbody><tr><td><code>data/raw/</code><br><code>data/interim/</code></td><td>Pilot and working raw JSONL and plain text. A small smoke-test artifact is also versioned.</td></tr><tr><td><code>data/processed/</code></td><td>Normalized JSONL, sentence-ready text, V1 and V2 lexical text, and final segments in TXT and per-record JSONL.</td></tr><tr><td><code>results/metrics/</code></td><td>Acquisition and checksums, raw profile, both cleaning passes, lexical summaries, segmentation and error flags, and length comparisons.</td></tr><tr><td><code>results/tables/</code><br><code>results/plots/</code></td><td>Complete and top-ranked frequencies, coverage, boundary settings and review sample, length distributions and ten original PNGs.</td></tr></tbody>
+  </table>
+  <h2>10.3 Phase II</h2>
+  <p>Phase II can compare surface, subword and linguistically informed tokenization for word embeddings and language modelling. Document-aware splits and source metadata can support held-out evaluation and leakage checks. Neural boundary or language models and named entity recognition will require task-specific annotation and evaluation. Completing the segmentation review and auditing OCR-prone strata would provide evidence for choosing training text and interpreting downstream results.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>20</span></footer>
+</section>
+
+<section class="page references" id="references">
+  <h1>References</h1>
+  <p id="ref1">[1] M. S. U. R. Khan et al. “IndicLLMSuite: A Blueprint for Creating Pre-training and Fine-Tuning Datasets for Indian Languages.” <em>Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics</em>, vol. 1, pp. 15831–15879, 2024. <a href="https://aclanthology.org/2024.acl-long.843/">doi:10.18653/v1/2024.acl-long.843</a>.</p>
+  <p id="ref2">[2] AI4Bharat. <em>Sangraha</em>, Verified Sanskrit subset, Hugging Face dataset. <a href="https://huggingface.co/datasets/ai4bharat/sangraha/tree/main/verified/san">Dataset files and card</a>.</p>
+  <p id="ref3">[3] S. Krishnan, A. Kulkarni and G. Huet. “Validation and Normalization of DCS corpus and Development of the Sanskrit Heritage Engine’s Segmenter.” <em>Proceedings of the Computational Sanskrit &amp; Digital Humanities</em>, 18th World Sanskrit Conference, pp. 38–58, 2023. <a href="https://aclanthology.org/2023.wsc-csdh.3/">ACL Anthology</a>.</p>
+  <p id="ref4">[4] O. Hellwig and S. Nehrdich. “Sanskrit Word Segmentation Using Character-level Recurrent and Convolutional Neural Networks.” <em>Proceedings of the 2018 Conference on Empirical Methods in Natural Language Processing</em>, pp. 2754–2763, 2018. <a href="https://aclanthology.org/D18-1295/">doi:10.18653/v1/D18-1295</a>.</p>
+  <p id="ref5">[5] The Unicode Consortium. <em>The Unicode Standard</em>, version 16.0, ch. 12, “South and Central Asia-I.” <a href="https://unicode.org/versions/Unicode16.0.0/core-spec/chapter-12/">Core specification</a>.</p>
+  <p id="ref6">[6] O. Hellwig. “Detecting Sentence Boundaries in Sanskrit Texts.” <em>Proceedings of COLING 2016, the 26th International Conference on Computational Linguistics: Technical Papers</em>, pp. 288–297, 2016. <a href="https://aclanthology.org/C16-1028/">ACL Anthology</a>.</p>
+  <p id="ref7">[7] G. K. Zipf. <em>Human Behavior and the Principle of Least Effort: An Introduction to Human Ecology</em>. Cambridge, MA, Addison-Wesley Press, 1949. <a href="https://commons.wikimedia.org/wiki/File:George_Zipf_-_Human_Behavior_and_the_Principle_of_Least_Effort_(1949).pdf">Original edition scan</a>.</p>
+  <p id="ref8">[8] R. Ferrer-i-Cancho, C. Bentz and C. Seguin. “Optimal Coding and the Origins of Zipfian Laws.” <em>Journal of Quantitative Linguistics</em>, vol. 29, no. 2, pp. 165–194, 2022. <a href="https://doi.org/10.1080/09296174.2020.1778387">doi:10.1080/09296174.2020.1778387</a>.</p>
+  <p id="ref9">[9] A. Clauset, C. R. Shalizi and M. E. J. Newman. “Power-Law Distributions in Empirical Data.” <em>SIAM Review</em>, vol. 51, no. 4, pp. 661–703, 2009. <a href="https://doi.org/10.1137/070710111">doi:10.1137/070710111</a>.</p>
+  <h2>Project evidence</h2>
+  <p>The experimental evidence comes from the <code>sanskrit-nlp</code> repository at Git revision <code>49eba8a</code>. Relevant records include the corpus card and methodology notes, local DVC-tracked datasets, and the result artifacts listed in Table 11. <a href="https://github.com/kartik-sc/sanskrit-nlp/tree/49eba8a">Integrated repository snapshot</a>.</p>
+  <footer class="folio"><span>Sanskrit NLP · Phase I</span><span>21</span></footer>
+</section>
+
+</body>
+</html>

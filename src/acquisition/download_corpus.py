@@ -36,9 +36,7 @@ if not args.name or Path(args.name).name != args.name:
     parser.error("--name must be a valid file name")
 
 
-# --------------------------------------------------
 # 2. Output directories
-# --------------------------------------------------
 
 raw_dir = Path("data/raw")
 interim_dir = Path("data/interim")
@@ -52,9 +50,8 @@ text_path = interim_dir / f"{args.name}.txt"
 stats_path = metrics_dir / f"{args.name}_acquisition.json"
 
 
-# --------------------------------------------------
 # 3. Prevent accidental overwrites
-# --------------------------------------------------
+
 
 for path in [raw_path, text_path, stats_path]:
     if path.exists():
@@ -63,9 +60,8 @@ for path in [raw_path, text_path, stats_path]:
         )
 
 
-# --------------------------------------------------
+
 # 4. Resolve and pin dataset revision
-# --------------------------------------------------
 
 dataset_id = "ai4bharat/sangraha"
 
@@ -86,9 +82,8 @@ print(f"Sampling: {'buffered shuffle' if args.shuffle else 'sequential'}")
 print(f"Corpus name: {args.name}")
 
 
-# --------------------------------------------------
 # 5. Load streaming dataset
-# --------------------------------------------------
+
 
 dataset = load_dataset(
     "parquet",
@@ -109,9 +104,9 @@ if args.shuffle:
 print("\nStarting corpus acquisition...", flush=True)
 
 
-# --------------------------------------------------
+
 # 6. Initialize acquisition statistics
-# --------------------------------------------------
+
 
 total_tokens = 0
 total_documents = 0
@@ -121,9 +116,8 @@ source_types = Counter()
 source_tokens = Counter()
 
 
-# --------------------------------------------------
 # 7. Acquire corpus
-# --------------------------------------------------
+
 
 with (
     raw_path.open("w", encoding="utf-8", newline="\n") as raw_file,
@@ -168,9 +162,8 @@ with (
             break
 
 
-# --------------------------------------------------
 # 8. Generate SHA-256 checksums
-# --------------------------------------------------
+
 
 def sha256(path):
     digest = hashlib.sha256()
@@ -184,9 +177,8 @@ def sha256(path):
     return digest.hexdigest()
 
 
-# --------------------------------------------------
 # 9. Save acquisition metadata
-# --------------------------------------------------
+
 
 stats = {
     "dataset": dataset_id,
@@ -222,9 +214,8 @@ stats_path.write_text(
 )
 
 
-# --------------------------------------------------
 # 10. Final acquisition summary
-# --------------------------------------------------
+
 
 if total_tokens < args.target_tokens:
     raise RuntimeError(
