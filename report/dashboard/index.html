@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sanskrit Corpus Phase 1</title>
+<meta name="claude:search" content="A step-by-step walkthrough of a one-million-token Sanskrit corpus study: collecting plain text, type-token counts, coverage, observations, cleaning, sentence segmentation and sentence and word length analysis. Each step is its own page with charts, tables, code and a short explanation of every result and decision. Reads like a project report turned into a guided dashboard, in red, turmeric and indigo with Devanagari lettering.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Sanskrit&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a study report shown to examiners, calm and exact
+   IDEA a manuscript read leaf by leaf: each assignment step is one leaf you turn
+   PICTURE the route of steps 3 to 9, each leaf carrying its headline number
+   COLOUR white ground, ink, kumkum red band, turmeric support, indigo accent
+   TYPE Tiro Devanagari Sanskrit for display, Hind for text
+   LAYOUT red band with finding and figures, route strip beneath; each step: band header, then text beside its figure */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15100e);--ink:light-dark(#1a1412,#f1e9e4);--mute:light-dark(#5d524d,#b8aba4);--line:light-dark(#e7dfdb,#3a2f2b);--panel:light-dark(#f8f4f2,#1f1815);--red:#a1271c;--redd:light-dark(#a1271c,#e0675a);--tur:#e3a21a;--ind:light-dark(#2f3c8f,#9aa6f0);--bandink:#fff6f2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Hind,"Nirmala UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Tiro Devanagari Sanskrit",Georgia,serif;font-weight:400;letter-spacing:-.01em;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.6vw,40px)}
+h3{font-size:24px;margin:0 0 10px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+nav.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-inline:max(5vw,16px)}
+nav.top .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:10px;scrollbar-width:none}
+nav.top a{flex:none;text-decoration:none;padding:8px 14px;border-radius:99px;font-weight:500;font-size:15px;color:var(--mute);white-space:nowrap}
+nav.top a:hover{color:var(--ink);background:var(--panel)}
+nav.top a[aria-current=page]{background:var(--red);color:var(--bandink)}
+nav.top a:focus-visible,button:focus-visible,.leaf:focus-visible{outline:3px solid var(--tur);outline-offset:2px}
+.hero{background:var(--red);color:var(--bandink)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:end}
+.hero p{color:#ffe4dc}
+.who{font-size:15px;color:#ffd9cf;margin-top:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:1px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.22)}
+.kpi{background:var(--red);padding:14px 16px}
+.kpi b{display:block;font:400 clamp(26px,3vw,34px)/1.1 "Tiro Devanagari Sanskrit",Georgia,serif;white-space:nowrap}
+.kpi span{font-size:14px;color:#ffe0d7;line-height:1.35;display:block;margin-top:4px}
+.route{background:linear-gradient(var(--red) 0 46px,var(--bg) 46px)}
+.leaves{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.leaf{display:flex;flex-direction:column;gap:6px;text-decoration:none;background:var(--bg);border:1px solid var(--line);border-top:6px solid var(--tur);border-radius:4px 4px 10px 10px;padding:14px 14px 16px;box-shadow:0 1px 0 var(--line);transition:transform .2s}
+.leaf:hover{transform:translateY(-3px);border-top-color:var(--red)}
+.leaf .n{font:400 30px/1 "Tiro Devanagari Sanskrit",serif;color:var(--redd)}
+.leaf .t{font-weight:600;line-height:1.25}
+.leaf .v{font:400 22px/1.1 "Tiro Devanagari Sanskrit",serif;color:var(--ind);margin-top:auto;padding-top:8px}
+.leaf .s{font-size:13.5px;color:var(--mute);line-height:1.35}
+.head{background:var(--red);color:var(--bandink);position:relative;overflow:hidden}
+.head .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.head .big{font:400 clamp(90px,14vw,170px)/.8 "Tiro Devanagari Sanskrit",serif;color:rgba(255,255,255,.2);user-select:none}
+.head .task{font-size:15.5px;color:#ffe4dc;border-left:3px solid var(--tur);padding-left:14px;margin-top:16px;max-width:75ch}
+.head .kick{font-size:15px;color:#ffd2c6;margin-bottom:8px}
+section.view>.band:not(.head)+.band{padding-top:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3.5vw,48px);align-items:start}
+.grid2.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.block{border-top:1px solid var(--line);padding-top:clamp(20px,3vw,34px)}
+.why{background:var(--panel);border-radius:10px;padding:14px 16px;margin:14px 0;font-size:15.5px}
+.why b{color:var(--redd)}
+figure{margin:0}
+.plot{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
+.plot img{display:block;width:100%;height:auto}
+figcaption{font-size:15px;color:var(--mute);margin-top:10px;max-width:70ch}
+figcaption b{color:var(--ink);font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 10px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.pick td{background:color-mix(in srgb,var(--tur) 16%,transparent);font-weight:600}
+.bars{display:grid;gap:8px;margin:6px 0 4px}
+.bar{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr) 5.6em;gap:12px;align-items:center;font-size:15px}
+.bar .tr{height:18px;background:var(--panel);border-radius:3px;overflow:hidden}
+.bar .fl{height:100%;background:var(--ind);border-radius:3px}
+.bar.hl .fl{background:var(--red)}
+.bar.sp .fl{background:var(--tur)}
+.bar .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mute);margin:4px 0 10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.checks li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start}
+.checks .ok{width:24px;height:24px;border-radius:50%;background:var(--ind);color:var(--bg);display:grid;place-items:center;font-size:14px;font-weight:600;margin-top:2px}
+.checks b{display:block}
+.checks span{color:var(--mute);font-size:15px}
+.obs{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:14px}
+.ob{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--bg)}
+.ob .f{font-weight:600;margin-bottom:6px}
+.ob .i{color:var(--mute);font-size:15px;margin:0}
+.ob .i::before{content:"So: ";color:var(--redd);font-weight:600}
+.code{position:relative;background:light-dark(#1d1715,#0e0a09);color:#f3e8e3;border-radius:10px;margin:12px 0}
+.code pre{margin:0;padding:16px 18px;font:13.5px/1.55 ui-monospace,Consolas,"Nirmala UI",monospace;overflow-x:auto}
+.code .lab{font-size:13px;color:#c9b6ae;padding:10px 18px 0}
+.code button{position:absolute;top:8px;right:8px;background:#3a2e2a;color:#f3e8e3;border:0;border-radius:6px;padding:6px 12px;font:500 13px Hind,sans-serif;cursor:pointer;min-height:32px}
+.code button:hover{background:var(--red)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;border:2px solid var(--redd);color:var(--redd);display:grid;place-items:center;font-weight:600;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:20px}
+.pager a{text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:12px 18px;min-height:44px;display:flex;flex-direction:column;font-weight:600}
+.pager a small{font-weight:400;color:var(--mute);font-size:13.5px}
+.pager a:hover{border-color:var(--redd)}
+.pager .nx{margin-left:auto;text-align:right}
+.dev{font-family:"Tiro Devanagari Sanskrit","Nirmala UI",serif;font-size:1.08em}
+.note{font-size:14px;color:var(--mute)}
+.pill{display:inline-block;background:var(--panel);border-radius:6px;padding:1px 8px;font-size:14.5px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+@media(max-width:900px){.hero .wrap,.grid2,.grid2.even{grid-template-columns:minmax(0,1fr)}.leaves{grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr))}.route{background:var(--bg)}}
+@media(max-width:600px){body{font-size:16px}.head .big{display:none}.head .wrap{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 5px}.bar{grid-template-columns:minmax(6em,8em) minmax(0,1fr) 4.8em;gap:8px;font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+@media(prefers-reduced-motion:reduce){.leaf{transition:none}.leaf:hover{transform:none}}
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Steps"><div class="wrap" id="nav">
+<a href="#overview">Overview</a><a href="#step-3">3 · Collect</a><a href="#step-4">4 · Type-token</a><a href="#step-5">5 · Coverage</a><a href="#step-6">6 · Observe</a><a href="#step-7">7 · Clean</a><a href="#step-8">8 · Sentences</a><a href="#step-9">9 · Lengths</a><a href="#wrap-up">Wrap-up</a>
+</div></nav>
+
+<main>
+<!-- ============================== OVERVIEW -->
+<section class="view" data-view="overview">
+ <div class="band hero"><div class="wrap">
+  <div>
+   <h1>One million words of Sanskrit, collected, cleaned and measured</h1>
+   <p style="margin-top:16px">Phase 1 of our NLP mini-project. We built a Sanskrit corpus that anyone can rebuild exactly, checked that it is plain text, cleaned it in two documented versions and measured its words, sentences and word lengths.</p>
+   <p class="who">Kartik Chandra (1RV24CS123), Anushka Shukla (1RV24CS042), Aadhya R (1RV24CS002) · Natural Language Processing (IS355TBC), RV College of Engineering</p>
+  </div>
+  <div class="kpis">
+   <div class="kpi"><b>1,000,256</b><span>raw tokens from 1,971 documents</span></div>
+   <div class="kpi"><b>803,139</b><span>clean Sanskrit tokens after cleaning (V2)</span></div>
+   <div class="kpi"><b>398,164</b><span>distinct words in the clean corpus</span></div>
+   <div class="kpi"><b>85.6%</b><span>of distinct words appear only once</span></div>
+   <div class="kpi"><b>120,508</b><span>sentences, split on । and ॥</span></div>
+   <div class="kpi"><b>99.04%</b><span>of sentences end in a proper mark</span></div>
+  </div>
+ </div></div>
+ <div class="band route"><div class="wrap">
+  <div class="leaves" id="leaves"></div>
+ </div></div>
+ <div class="band"><div class="wrap grid2">
+  <div>
+   <h2>How the pipeline runs</h2>
+   <p style="margin-top:14px">Each stage is a separate Python script that reads the files of the stage before it and writes new ones. Any stage can be re-run on its own, and every stage writes its numbers to JSON, CSV or PNG files.</p>
+   <div class="why"><b>Why separate scripts?</b> If one rule changes, only that stage and the ones after it run again, and each output can be checked on its own.</div>
+   <p>Large data files are versioned with DVC (stored on DagsHub), so the exact corpus behind every number can be pulled back with one command. 25 automated tests guard the counting, coverage, segmentation and akshara rules.</p>
+  </div>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Stage</th><th>Script</th><th>Writes</th></tr></thead>
+   <tbody id="pipe"></tbody>
+  </table></div>
+ </div></div>
+ <div class="band"><div class="wrap block">
+  <h3>Four design decisions that shape every number</h3>
+  <div class="obs" style="margin-top:14px">
+   <div class="ob"><div class="f">Whitespace tokens</div><p class="i">A token is anything between spaces, from Python's <code>str.split()</code>. The same rule sets the one-million target and every count, so all figures agree.</p></div>
+   <div class="ob"><div class="f">Unicode properties, not code ranges</div><p class="i">Devanagari is found with the Unicode Script property, which is exact and documented. The Vedic accents, which Unicode files under another script, are allowed by hand in V2.</p></div>
+   <div class="ob"><div class="f">Two cleaned versions</div><p class="i">V1 is strict and easy to explain; V2 restores the real Sanskrit words V1 dropped. Keeping both shows the effect of each rule.</p></div>
+   <div class="ob"><div class="f">Stream, do not download everything</div><p class="i">Documents are read one at a time and reading stops at one million tokens, so the multi-gigabyte dataset is never stored.</p></div>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============================== STEP 3 -->
+<section class="view" data-view="step-3" hidden>
+ <div class="band head"><div class="wrap"><div>
+  <div class="kick">Step 3 of the assignment</div>
+  <h2>Collect a large corpus and make sure it is plain text</h2>
+  <p class="task">Collect a large text corpus. Remove tags and headers, convert to plain text, check with <code>file</code>, convert UTF-16 to UTF-8 with <code>iconv</code>, convert CR-LF to LF with <code>dos2unix</code>.</p>
+ </div><div class="big" aria-hidden="true">३</div></div></div>
+
+ <div class="band"><div class="wrap grid2">
+  <div>
+   <h3>Where the text came from</h3>
+   <p>We used the <b>verified Sanskrit split of AI4Bharat's Sangraha</b> dataset, a large public collection that its authors already checked for language and quality. The script asks Hugging Face for the dataset's current version and then loads exactly that version, so later updates to Sangraha cannot change our corpus.</p>
+   <p>It reads the files document by document, counts tokens with <code>len(text.split())</code>, and stops after the document that crosses one million tokens. That gave <b>1,971 documents and 1,000,256 tokens</b>.</p>
+   <div class="why"><b>Why a fixed version?</b> Anyone re-running the script gets the identical file, and a stored checksum proves it. <b>Why a pilot first?</b> A 198-document, 100,424-token run tested the code before the full download.</div>
+  </div>
+  <div>
+   <h3>Most of it comes from scanned books</h3>
+   <div class="legend"><span><i style="background:var(--red)"></i>PDF (scanned books)</span><span><i style="background:var(--tur)"></i>Web pages</span></div>
+   <div class="bars" id="srcbars"></div>
+   <p class="note" style="margin-top:12px">PDFs give 94.8% of the tokens. Scanned text brings page numbers, footnotes and scanner errors, which Step 6 measures.</p>
+   <div class="code"><div class="lab">download_corpus.py · counting and writing each document</div><button type="button">Copy</button><pre>tokens = len(text.split())
+raw_file.write(json.dumps(row, ensure_ascii=False) + "\n")
+# Normalize line endings only; no linguistic cleaning
+plain_text = text.replace("\r\n", "\n").replace("\r", "\n")
+text_file.write(plain_text + "\n\n")
+total_tokens += tokens
+if total_tokens >= args.target_tokens:
+    break</pre></div>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap block grid2">
+  <div>
+   <h3>The plain-text checklist</h3>
+   <p>Before counting anything we proved the file is clean plain text. Each check below is one of the assignment's tools.</p>
+   <ul class="checks">
+    <li><span class="ok">✓</span><div><b><code>file</code> says "Unicode text, UTF-8 text"</b><span>The file is recognised as text, not a binary or document format.</span></div></li>
+    <li><span class="ok">✓</span><div><b><code>iconv</code> converts it with no error</b><span>Every byte sequence is valid UTF-8, so no UTF-16 conversion was needed.</span></div></li>
+    <li><span class="ok">✓</span><div><b>0 carriage-return characters</b><span>The download writes LF line endings only, doing the job of <code>dos2unix</code> at the source.</span></div></li>
+    <li><span class="ok">✓</span><div><b>No byte-order mark, 0 HTML tags</b><span>Sangraha stores extracted text, so there were no tags or headers to strip.</span></div></li>
+    <li><span class="ok">✓</span><div><b>Only three whitespace characters</b><span>973,195 spaces, 32,324 newlines and 8 tabs, so splitting on whitespace is safe.</span></div></li>
+   </ul>
+  </div>
+  <div>
+   <h3>A trap we caught: two different word counts</h3>
+   <div class="kpis" style="background:var(--line);border-color:var(--line);margin:8px 0 14px">
+    <div class="kpi" style="background:var(--panel)"><b style="color:var(--ink)">1,008,711</b><span style="color:var(--mute)"><code>wc -w</code> in a byte-based locale</span></div>
+    <div class="kpi" style="background:var(--panel)"><b style="color:var(--ind)">1,000,256</b><span style="color:var(--mute)"><code>wc -w</code> in a UTF-8 locale, and Python</span></div>
+   </div>
+   <p>The letter <span class="dev">ठ</span> is stored as three bytes, E0 A4 A0. A byte-based tool reads the last byte, A0, as a non-breaking space and splits the word. Python reads whole characters, so its count is the correct one.</p>
+   <h3 style="margin-top:22px">Unicode normalisation (NFC)</h3>
+   <p>NFC changed only <b>21 places in 17 documents</b> (<span class="dev">न</span> + nukta → <span class="dev">ऩ</span> 11 times, <span class="dev">र</span> + nukta → <span class="dev">ऱ</span> 10 times). Token and type counts did not move, which shows the source was already almost fully normalised. No document appears twice.</p>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap block grid2">
+  <div>
+   <h3>What the 8.37 million characters are</h3>
+   <div class="bars" id="charbars"></div>
+   <p style="margin-top:14px">Devanagari makes up 83% of all characters, and Latin letters and digits together only about 2%. The text is mostly Sanskrit before any cleaning.</p>
+  </div>
+  <div class="scroll"><table>
+   <thead><tr><th>Property</th><th>Value</th></tr></thead>
+   <tbody>
+    <tr><td>Documents</td><td>1,971 (1,845 PDF, 126 web)</td></tr>
+    <tr><td>Whitespace tokens</td><td>1,000,256 (PDF 947,826; web 52,430)</td></tr>
+    <tr><td>Characters (code points)</td><td>8,369,023</td></tr>
+    <tr><td>File size</td><td>22,679,145 bytes</td></tr>
+    <tr><td>Encoding, line endings</td><td>UTF-8, LF, no BOM, no HTML</td></tr>
+   </tbody></table>
+   <p class="note" style="margin-top:10px">About 2.7 bytes per character, because each Devanagari character takes 3 bytes in UTF-8 while a space takes 1.</p>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============================== STEP 4 -->
+<section class="view" data-view="step-4" hidden>
+ <div class="band head"><div class="wrap"><div>
+  <div class="kick">Step 4 of the assignment</div>
+  <h2>Type-token analysis: 1,000,256 tokens, 436,105 types</h2>
+  <p class="task">The total number of tokens is the size of the corpus. The number of unique word forms (types) tells how many different words there are. Count each type's frequency and sort in decreasing order.</p>
+ </div><div class="big" aria-hidden="true">४</div></div></div>
+
+ <div class="band"><div class="wrap grid2">
+  <div>
+   <h3>How we count</h3>
+   <p>Each corpus file is read line by line, split on whitespace and every token is added to a counter. Words are then sorted by frequency, highest first, with ties broken alphabetically so every run gives the identical table.</p>
+   <div class="code"><div class="lab">lexical_analyzer.py · whitespace tokenisation</div><button type="button">Copy</button><pre>counter = Counter()
+with file_path.open("r", encoding="utf-8") as f:
+    for line in f:
+        tokens = line.split()
+        if tokens:
+            counter.update(tokens)
+# sorted by (-frequency, word)</pre></div>
+   <div class="why"><b>Type-token ratio (TTR)</b> is types divided by tokens. Raw: 436,105 / 1,000,256 = <b>43.60%</b>. A high value means many different words and few repeats. Full frequency lists for raw, V1 and V2 are saved as CSV files.</div>
+  </div>
+  <div>
+   <h3>The ten most frequent tokens</h3>
+   <div class="scroll"><table>
+    <thead><tr><th class="r">Rank</th><th>Raw token</th><th class="r">Count</th><th>Clean word (V2)</th><th class="r">Count</th></tr></thead>
+    <tbody id="top10"></tbody>
+   </table></div>
+   <p style="margin-top:12px">In the raw text punctuation takes four of the top ten places, and <span class="dev">।</span> and <span class="dev">॥</span> alone are 11.18% of all tokens. After cleaning, the top is made of short function words: <span class="dev">इति</span> (thus), <span class="dev">न</span> (not), <span class="dev">च</span> (and), <span class="dev">वा</span> (or), as in any natural language.</p>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap block grid2">
+  <figure>
+   <div class="plot"><img src="img/top_words_comparison.png" alt="Bar chart of the 15 most frequent words in cleaned V1 and V2" loading="lazy"></div>
+   <figcaption><b>Top 15 words in cleaned V1 and V2.</b> Each pair of bars shows how often one of the 15 most frequent words occurs in V1 and V2. The bars are almost the same height, so V2's extra rules changed only rare words and left the common vocabulary untouched.</figcaption>
+  </figure>
+  <div>
+   <h3>Most words appear only once</h3>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Corpus</th><th class="r">Seen once (hapax)</th><th class="r">% of types</th><th class="r">% of tokens</th><th class="r">Seen twice</th></tr></thead>
+    <tbody>
+     <tr><td data-l="Corpus">Raw</td><td class="r" data-l="Seen once">375,452</td><td class="r" data-l="% of types">86.09</td><td class="r" data-l="% of tokens">37.54</td><td class="r" data-l="Seen twice">28,958</td></tr>
+     <tr><td data-l="Corpus">V1</td><td class="r" data-l="Seen once">336,431</td><td class="r" data-l="% of types">85.62</td><td class="r" data-l="% of tokens">42.38</td><td class="r" data-l="Seen twice">27,243</td></tr>
+     <tr class="pick"><td data-l="Corpus">V2</td><td class="r" data-l="Seen once">340,964</td><td class="r" data-l="% of types">85.63</td><td class="r" data-l="% of tokens">42.45</td><td class="r" data-l="Seen twice">27,558</td></tr>
+    </tbody></table></div>
+   <p style="margin-top:12px">About 86 of every 100 distinct words appear only once in a million tokens, far more than in English. Each Sanskrit word has many inflected forms, and sandhi joins neighbouring words into new strings, so the same written form seldom repeats.</p>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap block grid2">
+  <figure>
+   <div class="plot"><img src="img/zipfs_law.png" alt="Log-log plot of word rank against frequency for raw, V1 and V2 with an ideal Zipf line" loading="lazy"></div>
+   <figcaption><b>Zipf's law: rank against frequency on log-log axes.</b> Each line plots a word's frequency against its rank, both on a log scale; the dashed line is the ideal 1/rank law. The curves are nearly straight in the middle ranks but flatten into long steps on the right, where hundreds of thousands of words share a frequency of 1 or 2.</figcaption>
+  </figure>
+  <div>
+   <h3>Does the sorted list follow Zipf's law?</h3>
+   <p>We fit a straight line through log(frequency) against log(rank). The slope gives the exponent <i>s</i>, and R² tells how well the line fits.</p>
+   <div class="scroll"><table>
+    <thead><tr><th>Fit range (clean V2)</th><th class="r">Exponent s</th></tr></thead>
+    <tbody>
+     <tr><td>All ranks</td><td class="r">0.462 (R² 0.747)</td></tr>
+     <tr><td>Only words seen at least twice</td><td class="r">0.809</td></tr>
+     <tr><td>Log-spaced sample of all ranks</td><td class="r">0.825</td></tr>
+     <tr><td>Top 10,000 ranks</td><td class="r">0.861</td></tr>
+     <tr class="pick"><td>Top 1,000 ranks</td><td class="r">0.866</td></tr>
+    </tbody></table></div>
+   <p style="margin-top:12px">Over all ranks s is 0.46 for raw, V1 and V2 alike. The flat tail of words seen once holds most of the points and pulls the line flat. Without the tail, s is 0.81 to 0.87, close to the value of about 1 usually reported, so the corpus follows Zipf's law where the law is meaningful.</p>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============================== STEP 5 -->
+<section class="view" data-view="step-5" hidden>
+ <div class="band head"><div class="wrap"><div>
+  <div class="kick">Step 5 of the assignment</div>
+  <h2>Coverage: 25 words cover a tenth of the text, 27,430 cover half</h2>
+  <p class="task">Perform a coverage analysis: how many word types are needed to reach 10%, 25%, 50%, 90% or 95% coverage of the corpus.</p>
+ </div><div class="big" aria-hidden="true">५</div></div></div>
+
+ <div class="band"><div class="wrap grid2">
+  <div>
+   <h3>Share of the vocabulary needed for each level of coverage</h3>
+   <p class="note">Clean V2: 398,164 distinct words, 803,139 tokens.</p>
+   <div class="bars" id="covbars"></div>
+   <p style="margin-top:14px">The first half of the text needs under 7% of the vocabulary, but 99% needs 98% of it. The last few percent of the text is made almost entirely of words that occur once.</p>
+  </div>
+  <div>
+   <h3>How it is computed</h3>
+   <p>Frequencies are sorted from highest to lowest and added up in a running total. For each target, a binary search finds the first rank where the running total reaches that share of all tokens.</p>
+   <div class="code"><div class="lab">lexical_analyzer.py · coverage</div><button type="button">Copy</button><pre>cum_tokens = np.cumsum(sorted_freqs)
+for t in thresholds:
+    target_tokens = t * total_tokens
+    idx = int(np.searchsorted(cum_tokens, target_tokens))
+    types_needed = idx + 1</pre></div>
+   <div class="why"><b>A quick check:</b> the single word <span class="dev">इति</span> covers 1.70% of the clean text; the top 10 words cover 7.3%, the top 100 cover 15.3% and the top 1,000 cover 26.1%.</div>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap block grid2">
+  <div>
+   <h3>Words needed at each level</h3>
+   <div class="scroll"><table>
+    <thead><tr><th>Coverage</th><th class="r">Raw</th><th class="r">V1</th><th class="r">V2</th><th class="r">V2 % of vocab</th></tr></thead>
+    <tbody id="covtab"></tbody></table></div>
+   <p style="margin-top:12px">In the raw text only 2 tokens (<span class="dev">।</span> and <span class="dev">॥</span>) reach 10%, which shows how much punctuation inflates the top of the raw list. The 57,200 V2 words that occur more than once make up 57.55% of the text; the other 42.45% is words seen only once.</p>
+  </div>
+  <figure>
+   <div class="plot"><img src="img/vocabulary_coverage.png" alt="Cumulative coverage curve against number of top words on a log scale" loading="lazy"></div>
+   <figcaption><b>Cumulative vocabulary coverage curve.</b> The x-axis is the number of top words taken (log scale) and the y-axis the share of the text they cover. The curves rise slowly and shoot up at the far right, so a large tail of rare words is needed for full coverage. The V1 line is hidden under V2 because the two are almost identical; the raw line starts higher only because the danda marks give it a few extremely frequent tokens.</figcaption>
+  </figure>
+ </div></div>
+</section>
+
+<!-- ============================== STEP 6 -->
+<section class="view" data-view="step-6" hidden>
+ <div class="band head"><div class="wrap"><div>
+  <div class="kick">Step 6 of the assignment</div>
+  <h2>Observations and what we inferred from them</h2>
+  <p class="task">Science involves experimentation, observation and inference. Go through the output carefully, record observations and draw meaningful inferences yourself.</p>
+ </div><div class="big" aria-hidden="true">६</div></div></div>
+
+ <div class="band"><div class="wrap grid2">
+  <div>
+   <h3>One token in six has no Sanskrit letter</h3>
+   <p class="note">Noisy tokens in the raw corpus, as a share of all 1,000,256 tokens. A token can fall in more than one row.</p>
+   <div class="bars" id="noisebars"></div>
+   <p style="margin-top:14px">Most tokens with no Devanagari letter are danda marks, which stand apart as tokens because they are written with a space before them. Mixed Devanagari and Latin tokens are rare (472) and are almost all scanner errors.</p>
+  </div>
+  <div>
+   <h3>Three Unicode facts that decided our rules</h3>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Character</th><th>Unicode category</th><th>Unicode script</th><th>Effect</th></tr></thead>
+    <tbody>
+     <tr><td data-l="Character"><span class="dev">।</span> danda</td><td data-l="Category">Punctuation</td><td data-l="Script">Common</td><td data-l="Effect">Removed as punctuation</td></tr>
+     <tr><td data-l="Character"><span class="dev">ऽ</span> avagraha</td><td data-l="Category">Letter</td><td data-l="Script">Devanagari</td><td data-l="Effect">Kept inside words</td></tr>
+     <tr><td data-l="Character">udatta, anudatta</td><td data-l="Category">Mark</td><td data-l="Script">Inherited</td><td data-l="Effect">Dropped by V1, kept by V2</td></tr>
+    </tbody></table></div>
+   <p style="margin-top:12px">The Vedic accent marks are not listed as Devanagari, so a rule that keeps "only Devanagari" silently throws away every accented Vedic word. We found this by reading the V1 output, which is exactly what this step asks for.</p>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap block">
+  <h3>What we saw, and what it told us</h3>
+  <div class="obs" style="margin-top:14px">
+   <div class="ob"><div class="f"><span class="dev">।</span> and <span class="dev">॥</span> are 11.18% of all tokens</div><p class="i">Punctuation must be removed before words are counted, or it dominates every statistic.</p></div>
+   <div class="ob"><div class="f">Scanner errors such as <span class="dev">मुखेsपि</span> and <span class="dev">वर्जFor</span></div><p class="i">The avagraha <span class="dev">ऽ</span> is often read as the English letter s; a Latin-letter filter catches these.</p></div>
+   <div class="ob"><div class="f">86% of distinct words occur only once</div><p class="i">Sanskrit's endings and sandhi multiply word forms; whole-word models will see most words too rarely.</p></div>
+   <div class="ob"><div class="f">Zipf slope 0.46 over all ranks, 0.86 over the top 1,000</div><p class="i">The tail of one-off words flattens the fit; the fit range must be stated with the result.</p></div>
+   <div class="ob"><div class="f">Words glued by a hyphen or dot, such as <span class="dev">रामः-सीता</span></div><p class="i">Dropping them loses real words; V2 splits them when every part is a valid word.</p></div>
+   <div class="ob"><div class="f">8 documents became empty after V1</div><p class="i">They were 2 romanised Sanskrit texts, 3 English notes, 1 Pali text and 2 Bible translations, all correctly removed.</p></div>
+   <div class="ob"><div class="f">NFC changed only 21 places</div><p class="i">The source was already normalised, so normalisation is a safety step, not a correction.</p></div>
+   <div class="ob"><div class="f">17,391 apostrophes in the raw text</div><p class="i">Many stand in for the avagraha; they are punctuation to the cleaner and are stripped from word edges.</p></div>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============================== STEP 7 -->
+<section class="view" data-view="step-7" hidden>
+ <div class="band head"><div class="wrap"><div>
+  <div class="kick">Step 7 of the assignment</div>
+  <h2>Cleaning in two versions, then measuring again</h2>
+  <p class="task">Deal with punctuation, special characters, words from other languages, spelling errors, numbers and so on, and repeat the analysis on cleaner data.</p>
+ </div><div class="big" aria-hidden="true">७</div></div></div>
+
+ <div class="band"><div class="wrap grid2">
+  <div>
+   <h3>First, normalise every document</h3>
+   <p>NFC form, all line endings to LF, control characters replaced by a space (except newline, tab and the two joiner characters Sanskrit needs), and repeated spaces collapsed.</p>
+   <div class="code"><div class="lab">clean_corpus.py · Devanagari check and normalisation</div><button type="button">Copy</button><pre>devanagari_letter = regex.compile(
+    r"[\p{Script=Devanagari}&amp;&amp;\p{L}]", flags=regex.V1)
+
+def normalize_text(text):
+    text = unicodedata.normalize("NFC", text)
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = "".join(
+        " " if unicodedata.category(char).startswith("C")
+        and char not in "\n\t‌‍" else char
+        for char in text)
+    text = regex.sub(r"[^\S\n]+", " ", text)
+    return text.strip()</pre></div>
+  </div>
+  <div>
+   <h3>Version 1: six checks, in this order</h3>
+   <ol class="steps">
+    <li><div>Drop tokens made only of punctuation, such as <span class="dev">।</span> and <span class="dev">॥</span>. <span class="pill">141,282 removed</span></div></li>
+    <li><div>Strip punctuation from the start and end of each token.</div></li>
+    <li><div>Drop tokens that contain any Latin letter. <span class="pill">20,490 removed</span></div></li>
+    <li><div>Drop tokens that contain any digit, Devanagari or ASCII. <span class="pill">35,409 removed</span></div></li>
+    <li><div>Drop tokens with any character that is not a Devanagari letter or mark. <span class="pill">9,265 removed</span></div></li>
+    <li><div>Drop tokens with no Devanagari letter at all, such as a lone vowel sign. <span class="pill">42 removed</span></div></li>
+   </ol>
+   <div class="why"><b>Why this order?</b> Punctuation goes first, so a token such as <span class="dev">रामः।</span> is not thrown away for its danda. Each removed token is counted under exactly one reason.</div>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap block grid2">
+  <div>
+   <h3>Version 2: give back the Sanskrit V1 lost</h3>
+   <p>V2 keeps Devanagari letters and marks, the two Vedic accents, the joiner characters and the Vedic Extensions marks. A token glued by a hyphen or dot is split only when every part is a valid word; otherwise it is dropped.</p>
+   <ul class="checks">
+    <li><span class="ok">✓</span><div><b>2,070 accented Vedic tokens kept</b><span>V1 had dropped all of them because of their accent marks.</span></div></li>
+    <li><span class="ok">✓</span><div><b>3,409 glued tokens split into 7,301 words</b><span>Real words recovered from scanning joins.</span></div></li>
+    <li><span class="ok">✓</span><div><b>Edge punctuation stripped from 57,094 tokens</b><span>The word survives; only the mark goes.</span></div></li>
+    <li><span class="ok">✓</span><div><b>Re-running gives a byte-identical file</b><span>Its checksum matches the one stored in DVC, so the cleaning is deterministic.</span></div></li>
+   </ul>
+  </div>
+  <div class="code" style="align-self:start"><div class="lab">clean_corpus_v2.py · what counts as a valid word</div><button type="button">Copy</button><pre>def valid_word(word):
+    if not devanagari_letter.search(word):
+        return False
+    for char in word:
+        if devanagari_character.fullmatch(char):
+            continue
+        if char in vedic_marks:          # U+0951, U+0952
+            continue
+        if char in join_controls:        # ZWNJ, ZWJ
+            continue
+        if ("᳐" &lt;= char &lt;= "᳿"
+                and unicodedata.category(char).startswith("M")):
+            continue
+        return False
+    return True</pre></div>
+ </div></div>
+
+ <div class="band"><div class="wrap block grid2">
+  <div>
+   <h3>Tokens fall far more than types</h3>
+   <div class="legend"><span><i style="background:var(--ind)"></i>Tokens</span><span><i style="background:var(--tur)"></i>Types (distinct words)</span></div>
+   <div id="stagebars"></div>
+   <p style="margin-top:14px">The removed items were a few symbols repeated very often (<span class="dev">।</span> alone occurs 88,319 times), so the text that remains has fewer repeats and TTR rises from 43.60% to 49.58%.</p>
+  </div>
+  <div>
+   <h3>The analysis, repeated on clean data</h3>
+   <div class="scroll"><table>
+    <thead><tr><th>Measure</th><th class="r">Raw</th><th class="r">V1</th><th class="r">V2</th></tr></thead>
+    <tbody>
+     <tr><td>Tokens</td><td class="r">1,000,256</td><td class="r">793,768</td><td class="r">803,139</td></tr>
+     <tr><td>Types</td><td class="r">436,105</td><td class="r">392,955</td><td class="r">398,164</td></tr>
+     <tr><td>TTR</td><td class="r">43.60%</td><td class="r">49.51%</td><td class="r">49.58%</td></tr>
+     <tr><td>Words seen once (% of types)</td><td class="r">86.09%</td><td class="r">85.62%</td><td class="r">85.63%</td></tr>
+     <tr><td>Words for 10% coverage</td><td class="r">2</td><td class="r">25</td><td class="r">25</td></tr>
+     <tr><td>Words for 50% coverage</td><td class="r">12,416</td><td class="r">26,924</td><td class="r">27,430</td></tr>
+     <tr><td>Zipf s (all ranks)</td><td class="r">0.454</td><td class="r">0.463</td><td class="r">0.462</td></tr>
+    </tbody></table></div>
+   <p style="margin-top:12px">V2 has 9,371 more tokens and 5,209 more types than V1: the Vedic words and split glued words V1 had wrongly thrown away. One small side effect: V2 also splits at abbreviation dots, so <span class="dev">डा.ओमकारेश्वर</span> becomes two tokens.</p>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============================== STEP 8 -->
+<section class="view" data-view="step-8" hidden>
+ <div class="band head"><div class="wrap"><div>
+  <div class="kick">Step 8 of the assignment</div>
+  <h2>Sentence segmentation: 120,508 sentences, one per line</h2>
+  <p class="task">Segment paragraphs into sentences. The boundary marker (such as . or |) may also be used for other purposes. Arrange sentences one per line.</p>
+ </div><div class="big" aria-hidden="true">८</div></div></div>
+
+ <div class="band"><div class="wrap grid2">
+  <div>
+   <h3>The rules</h3>
+   <ol class="steps">
+    <li><div>A sentence ends at one or more dandas, <span class="dev">।</span> or <span class="dev">॥</span>.</div></li>
+    <li><div>It also ends at <b>?</b> or <b>!</b> followed by a space, a closing quote or the end of the text.</div></li>
+    <li><div>A verse number after a danda, as in <span class="dev">॥ १.१ ॥</span>, stays attached to its verse.</div></li>
+    <li><div>Closing quotes and brackets stay with the sentence they close.</div></li>
+    <li><div>A piece with no letters at all, such as a stray <span class="dev">।</span>, joins the previous sentence.</div></li>
+   </ol>
+   <div class="why"><b>Why not split on the full stop?</b> Sanskrit text uses it for abbreviations such as <span class="dev">श्री.</span> and <span class="dev">डा.</span>; splitting there would cut many sentences in half. This is the "marker used for other purposes" the task warns about.</div>
+  </div>
+  <div>
+   <div class="code"><div class="lab">segment_sentences.py · the boundary pattern</div><button type="button">Copy</button><pre>NUM = r"\p{Nd}+(?:[.\-–]\p{Nd}+)*"
+CLOSERS = "\\)\\]\\}\"'”’»"
+_AFTER = rf"(?=[\s{CLOSERS}]|$)"
+
+def build_boundary(split_on_period=False):
+    enders = rf"[।॥]+|[?!]+{_AFTER}"
+    if split_on_period:
+        enders += rf"|\.+{_AFTER}"
+    return regex.compile(
+        rf"(?:{enders})(?:\s*{NUM}\s*[।॥]+)?[{CLOSERS}]*")</pre></div>
+   <h3 style="margin-top:20px">How the sentences end</h3>
+   <div class="bars" id="endbars"></div>
+   <p style="margin-top:12px">Four in five end in a single danda, and about one in six in a double danda, which closes a verse. Under 1% have no mark; these are pieces such as headings.</p>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap block grid2">
+  <div>
+   <h3>Line breaks: keep them or join them?</h3>
+   <p><b>keep</b> treats every line as separate. <b>join</b> first joins the lines within a paragraph, because a PDF line break often falls in the middle of a sentence. We also tried treating full stops as boundaries.</p>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Mode</th><th class="r">Sentences</th><th class="r">Mean tokens</th><th class="r">Longest</th><th class="r">≤ 2 tokens</th><th class="r">&gt; 100 tokens</th><th class="r">Proper ending</th></tr></thead>
+    <tbody id="modetab"></tbody></table></div>
+  </div>
+  <div>
+   <h3>Join ends sentences properly most often</h3>
+   <div class="legend"><span><i style="background:var(--ind)"></i>Ends in a proper mark</span><span><i style="background:var(--tur)"></i>Fragments of 2 tokens or fewer</span></div>
+   <div id="modebars"></div>
+   <p style="margin-top:12px">Join reaches 99.04% proper endings against 92.12% for keep, and has the fewest fragments. Full-stop splitting adds about 7,000 sentences but more fragments, because most of those stops are abbreviations. <b>Join without full stops is the chosen mode.</b></p>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap block grid2">
+  <div>
+   <h3>Test cases the segmenter must pass</h3>
+   <div class="scroll"><table class="stack">
+    <thead><tr><th>Case</th><th>Input</th><th>Expected</th></tr></thead>
+    <tbody id="tests"></tbody></table></div>
+  </div>
+  <div>
+   <h3>Sentences flagged for a closer look</h3>
+   <p class="note">Automatic rules mark suspicious sentences; one sentence can carry several flags.</p>
+   <div class="bars" id="flagbars"></div>
+   <p style="margin-top:12px">The most common flag is digits, mainly verse numbers like <span class="dev">॥ १२ ॥</span>, a normal part of Sanskrit texts and not an error. The flags that point to real problems (Latin letters, no ending, very long) are each under 1.5%.</p>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============================== STEP 9 -->
+<section class="view" data-view="step-9" hidden>
+ <div class="band head"><div class="wrap"><div>
+  <div class="kick">Step 9 of the assignment</div>
+  <h2>Sentence and word lengths: 6 tokens a sentence, 3 aksharas a word</h2>
+  <p class="task">Perform sentence length analysis and word length analysis, and plot graphs.</p>
+ </div><div class="big" aria-hidden="true">९</div></div></div>
+
+ <div class="band"><div class="wrap grid2">
+  <div>
+   <h3>Sentence length</h3>
+   <div class="scroll"><table>
+    <thead><tr><th>Counted as</th><th class="r">Mean</th><th class="r">Median</th><th class="r">Mode</th><th class="r">95th pct.</th><th class="r">Max</th></tr></thead>
+    <tbody>
+     <tr><td>Whitespace tokens</td><td class="r">8.31</td><td class="r">6</td><td class="r">5</td><td class="r">20</td><td class="r">1,333</td></tr>
+     <tr><td>Letter-only words</td><td class="r">6.71</td><td class="r">5</td><td class="r">4</td><td class="r">18</td><td class="r">1,072</td></tr>
+    </tbody></table></div>
+   <p style="margin-top:12px">A typical sentence has 5 or 6 tokens; the mean is higher because a few very long sentences pull it up. Counting only letter words drops the dandas and verse numbers and lowers every value by one or two.</p>
+   <div class="why"><b>The long tail:</b> only 286 sentences (0.24%) are longer than 100 tokens, and they come from a few prose documents. The ten worst documents hold 73 of them, the single worst holds 20.</div>
+  </div>
+  <figure>
+   <div class="plot"><img src="img/working_1m_sentence_length_words.png" alt="Histogram of sentence length in whitespace tokens" loading="lazy"></div>
+   <figcaption><b>Sentence length in whitespace tokens.</b> Each bar counts the sentences with a given number of tokens; the dotted line is the median and the dashed line the mean. Most sentences have 3 to 10 tokens, and a long thin tail runs to the right.</figcaption>
+  </figure>
+ </div></div>
+
+ <div class="band"><div class="wrap grid2">
+  <figure>
+   <div class="plot"><img src="img/working_1m_sentence_length_words_log.png" alt="Sentence length distribution on log-log axes" loading="lazy"></div>
+   <figcaption><b>Sentence length on log-log axes, full range.</b> The same data with both axes on a log scale, so the rare very long sentences become visible. The points fall on a nearly straight line, so each doubling of length makes sentences a fixed factor rarer; the isolated points at the far right are a few long prose passages with very few dandas.</figcaption>
+  </figure>
+  <div>
+   <h3>Two ways to measure a word</h3>
+   <p><b>Code points</b> are the Unicode characters stored in the file. <b>Aksharas</b> are the written syllables a reader sees. One akshara is often two or three code points: consonant, virama, vowel sign.</p>
+   <div class="scroll"><table>
+    <thead><tr><th>Word</th><th class="r">Code points</th><th class="r">Aksharas</th></tr></thead>
+    <tbody>
+     <tr><td class="dev">इति</td><td class="r">3</td><td class="r">2</td></tr>
+     <tr><td class="dev">तस्मात्</td><td class="r">7</td><td class="r">3</td></tr>
+     <tr><td class="dev">क्षत्रियः</td><td class="r">9</td><td class="r">3</td></tr>
+     <tr><td class="dev">धर्मक्षेत्रे</td><td class="r">12</td><td class="r">4</td></tr>
+     <tr><td><span class="dev">ऽ</span> (avagraha alone)</td><td class="r">1</td><td class="r">0</td></tr>
+    </tbody></table></div>
+   <p class="note" style="margin-top:8px">The avagraha is a sign, not a syllable, which is why the akshara range starts at 0.</p>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap block grid2">
+  <div>
+   <h3>Counting aksharas with one pattern</h3>
+   <p>Zero or more consonants each followed by a virama, then one base letter (vowel, consonant or <span class="dev">ॐ</span>), then any vowel signs, nasal marks, accents or a final virama.</p>
+   <div class="code"><div class="lab">length_analysis.py · the akshara pattern</div><button type="button">Copy</button><pre>AKSHARA = regex.compile(
+    # consonant + virama chain
+    r"(?:[क-हक़-य़]्)*"
+    # base: vowel, consonant or OM
+    r"[ऄ-हॐक़-ॡ]"
+    # signs, accents, final virama
+    r"[ऺ-ॏऀ-ः॑-ॗॢॣ"
+    r"‌‍᳐-᳿]*"
+)
+
+def akshara_count(word):
+    return len(AKSHARA.findall(word))</pre></div>
+  </div>
+  <div>
+   <h3>Word length on the 803,139 clean tokens</h3>
+   <div class="scroll"><table>
+    <thead><tr><th>Unit</th><th class="r">Mean</th><th class="r">Median</th><th class="r">Mode</th><th class="r">99th pct.</th><th class="r">Range</th></tr></thead>
+    <tbody>
+     <tr><td>Code points</td><td class="r">8.58</td><td class="r">7</td><td class="r">6</td><td class="r">34</td><td class="r">1 to 229</td></tr>
+     <tr class="pick"><td>Aksharas</td><td class="r">4.11</td><td class="r">3</td><td class="r">2</td><td class="r">16</td><td class="r">0 to 99</td></tr>
+    </tbody></table></div>
+   <p style="margin-top:12px">A typical word has 2 or 3 aksharas but 6 or 7 code points, about 2.12 code points per akshara. One-akshara tokens are 9.9% of the text (79,431) and two-akshara tokens 23.7% (190,671).</p>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap grid2 even">
+  <figure>
+   <div class="plot"><img src="img/working_1m_word_length_codepoints.png" alt="Histogram of word length in code points" loading="lazy"></div>
+   <figcaption><b>Word length in Unicode code points.</b> Each bar counts the tokens with a given number of code points. The peak is at 3 to 7, and the long right tail comes from sandhi compounds, which join several words into one very long token.</figcaption>
+  </figure>
+  <figure>
+   <div class="plot"><img src="img/working_1m_word_length_aksharas.png" alt="Histogram of word length in aksharas" loading="lazy"></div>
+   <figcaption><b>Word length in aksharas.</b> The same tokens counted in written syllables. The shape is narrower with a clear peak at 2, because syllables hide the extra code points used for viramas and vowel signs.</figcaption>
+  </figure>
+ </div></div>
+
+ <div class="band"><div class="wrap block grid2">
+  <figure>
+   <div class="plot"><img src="img/working_1m_codepoints_vs_aksharas.png" alt="Heatmap of code points against aksharas for each distinct word" loading="lazy" style="max-width:520px;margin:auto"></div>
+   <figcaption><b>Code points against aksharas for each distinct word.</b> Each cell counts the distinct words with a given pair of lengths; brighter cells hold more words. The cells form a tight diagonal band, so the two measures agree closely (Spearman 0.907, Pearson 0.945).</figcaption>
+  </figure>
+  <div>
+   <h3>Aksharas are the fairer measure</h3>
+   <p>The two units rank words in nearly the same order. But code points punish words for how they are stored rather than how they are spoken or written.</p>
+   <div class="why"><b>The Vedic accent test:</b> the gap between a word's code-point length and its akshara length is 7.10 for accented words against 6.49 for others (1,857 accented types). Each accent adds a code point but no new syllable.</div>
+   <figure style="margin-top:16px">
+    <div class="plot"><img src="img/working_1m_types_vs_tokens.png" alt="Length distributions of distinct words against running tokens in code points and aksharas" loading="lazy"></div>
+    <figcaption><b>Length of distinct words against running tokens.</b> Blue shows the lengths of distinct words and orange the lengths of all tokens in running text. The orange bars sit to the left in both panels, so the words we read most often are shorter than the average dictionary word.</figcaption>
+   </figure>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap block grid2">
+  <figure>
+   <div class="plot"><img src="img/working_1m_brevity_law.png" alt="Mean log frequency by word length in code points and aksharas" loading="lazy"></div>
+   <figcaption><b>Brevity law check.</b> For each word length, the point shows the average log-frequency of words of that length. The curve falls steeply, so short words are far more frequent than long ones, as Zipf's brevity law predicts.</figcaption>
+  </figure>
+  <div>
+   <h3>Frequent words are shorter</h3>
+   <div class="scroll"><table>
+    <thead><tr><th>Correlation of length with log frequency</th><th class="r">Code points</th><th class="r">Aksharas</th></tr></thead>
+    <tbody>
+     <tr><td>All distinct words</td><td class="r">−0.314</td><td class="r">−0.329</td></tr>
+     <tr><td>14,268 words seen at least 5 times</td><td class="r">−0.193</td><td class="r">−0.224</td></tr>
+    </tbody></table></div>
+   <p style="margin-top:12px">The correlation is negative in both units and stays negative when the many one-off words are left out, so the result is real and not an effect of the tail. Aksharas show it slightly more strongly.</p>
+  </div>
+ </div></div>
+</section>
+
+<!-- ============================== WRAP-UP -->
+<section class="view" data-view="wrap-up" hidden>
+ <div class="band head"><div class="wrap"><div>
+  <div class="kick">Summary</div>
+  <h2>A reproducible Sanskrit corpus, and what it says about the language</h2>
+  <p class="task">803,139 clean tokens, 398,164 distinct words, 120,508 sentences. Every number on these pages can be regenerated with one command per stage.</p>
+ </div><div class="big" aria-hidden="true">ॐ</div></div></div>
+
+ <div class="band"><div class="wrap grid2">
+  <div>
+   <h3>Conclusion</h3>
+   <p>We built a one-million-token Sanskrit corpus that can be reproduced exactly, proved that it is clean UTF-8 text, and cleaned it in two documented versions.</p>
+   <p>Most distinct words (85.6%) appear only once, half the text is covered by 27,430 words, and frequencies follow Zipf's law in the middle ranks with an exponent of about 0.86. Splitting on dandas in join mode gives 120,508 sentences, 99% properly ended. Words are best measured in aksharas, and frequent words are shorter, as the brevity law predicts.</p>
+   <h3 style="margin-top:22px">Validation</h3>
+   <p><b>25 automated tests</b> (pytest) all pass. They cover type-token counts, coverage, the Zipf fit, every segmentation rule, line modes, the error flags and akshara counting, so a mistaken change to any rule fails a test at once.</p>
+  </div>
+  <div>
+   <h3>Limitations</h3>
+   <ul class="checks">
+    <li><span class="ok" style="background:var(--tur);color:#1a1412">!</span><div><b>Sandhi compounds count as one word</b><span>Splitting only on whitespace inflates the type count and the share of words seen once.</span></div></li>
+    <li><span class="ok" style="background:var(--tur);color:#1a1412">!</span><div><b>Not a random sample</b><span>It is the first million tokens in stored order, 95% from scanned books.</span></div></li>
+    <li><span class="ok" style="background:var(--tur);color:#1a1412">!</span><div><b>Some scanner errors look like valid Devanagari</b><span>Character rules alone cannot catch them.</span></div></li>
+    <li><span class="ok" style="background:var(--tur);color:#1a1412">!</span><div><b>V2 splits at abbreviation dots</b><span>A small side effect of the glued-word rule.</span></div></li>
+    <li><span class="ok" style="background:var(--tur);color:#1a1412">!</span><div><b>Segmentation quality comes from automatic checks</b><span>There is no published reference set of Sanskrit sentence boundaries for this corpus.</span></div></li>
+   </ul>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap block grid2">
+  <div>
+   <h3>Next steps</h3>
+   <ol class="steps">
+    <li><div>Split sandhi compounds before counting, so the vocabulary reflects real words.</div></li>
+    <li><div>Use sub-word units built on aksharas, which suit a language with so many rare word forms.</div></li>
+    <li><div>Train word embeddings and n-gram and neural language models on the clean corpus.</div></li>
+    <li><div>Build a hand-checked set of sentence boundaries to measure segmentation accuracy directly.</div></li>
+    <li><div>Extend the corpus with random sampling across all of Sangraha, and more web and Vedic text.</div></li>
+   </ol>
+  </div>
+  <div>
+   <h3>Rebuild everything</h3>
+   <div class="code"><div class="lab">from the repository root</div><button type="button">Copy</button><pre>dvc pull
+python -m src.acquisition.download_corpus --target-tokens 1000000 --name working_1m
+python -m src.preprocessing.profile_corpus
+python -m src.preprocessing.clean_corpus
+python -m src.preprocessing.clean_corpus_v2
+python -m src.analysis.lexical_analyzer
+python -m src.segmentation.compare_segmentation_modes
+python -m src.segmentation.segment_sentences --line-mode join --overwrite
+python -m src.segmentation.length_analysis
+python -m src.segmentation.word_length_comparison
+python -m src.segmentation.error_analysis
+python -m pytest</pre></div>
+   <p class="note">Python 3.13 with datasets, huggingface_hub, regex, numpy, pandas, matplotlib, DVC and pytest. Any laptop with 8 GB of RAM; cleaning and analysis take about 30 seconds each.</p>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap block">
+  <h3>References</h3>
+  <ol style="padding-left:22px;margin:0;display:grid;gap:6px;font-size:15px;max-width:95ch">
+   <li>G. K. Zipf, <i>Human Behavior and the Principle of Least Effort</i>. Addison-Wesley, 1949.</li>
+   <li>M. S. U. R. Khan et al., "IndicLLMSuite: A blueprint for creating pre-training and fine-tuning datasets for Indian languages," ACL, 2024.</li>
+   <li>AI4Bharat, "Sangraha," Hugging Face Datasets, 2024.</li>
+   <li>A. Kunchukuttan, "The IndicNLP Library," 2020.</li>
+   <li>M. Davis and K. Whistler, "Unicode Normalization Forms," Unicode Standard Annex #15.</li>
+   <li>The Unicode Consortium, <i>The Unicode Standard</i>, Version 15.1, ch. 12, Devanagari, 2023.</li>
+   <li>T. Kiss and J. Strunk, "Unsupervised multilingual sentence boundary detection," <i>Computational Linguistics</i>, 32(4), 2006.</li>
+   <li>H. S. Heaps, <i>Information Retrieval: Computational and Theoretical Aspects</i>. Academic Press, 1978.</li>
+   <li>C. Bentz and R. Ferrer-i-Cancho, "Zipf's law of abbreviation as a language universal," 2016.</li>
+   <li>S. T. Piantadosi, "Zipf's word frequency law in natural language," <i>Psychonomic Bulletin &amp; Review</i>, 21(5), 2014.</li>
+  </ol>
+ </div></div>
+</section>
+
+<div class="band" style="padding-top:0"><div class="wrap pager" id="pager"></div></div>
+</main>
+<footer class="band"><div class="wrap">Sanskrit corpus study, Phase 1 · Natural Language Processing (IS355TBC), Department of Computer Science and Engineering, RV College of Engineering · Academic year 2025–2026</div></footer>
+
+<script>
+{
+const fmt=n=>n.toLocaleString('en-US');
+const VIEWS=[
+ ['overview','Overview','The whole study'],
+ ['step-3','Step 3','Collect plain text'],
+ ['step-4','Step 4','Type-token analysis'],
+ ['step-5','Step 5','Coverage'],
+ ['step-6','Step 6','Observations'],
+ ['step-7','Step 7','Cleaning'],
+ ['step-8','Step 8','Sentences'],
+ ['step-9','Step 9','Lengths'],
+ ['wrap-up','Wrap-up','Conclusion and limits']];
+
+const LEAVES=[
+ ['step-3','३','Collect plain text','1,971','documents, verified UTF-8'],
+ ['step-4','४','Type-token','436,105','types in the raw corpus'],
+ ['step-5','५','Coverage','27,430','words cover half the text'],
+ ['step-6','६','Observe','16.6%','of raw tokens have no Devanagari'],
+ ['step-7','७','Clean','803,139','tokens kept in V2'],
+ ['step-8','८','Sentences','120,508','one per line, join mode'],
+ ['step-9','९','Lengths','3','aksharas in a typical word']];
+document.getElementById('leaves').innerHTML=LEAVES.map(([h,n,t,v,s])=>`<a class="leaf" href="#${h}"><span class="n">${n}</span><span class="t">${t}</span><span class="v">${v}</span><span class="s">${s}</span></a>`).join('');
+
+const PIPE=[
+ ['Acquisition','download_corpus.py','raw JSON lines and plain text'],
+ ['Profiling','profile_corpus.py','character and noise counts'],
+ ['Cleaning V1','clean_corpus.py','clean corpus, normalised documents'],
+ ['Cleaning V2','clean_corpus_v2.py','refined clean corpus'],
+ ['Lexical analysis','lexical_analyzer.py','frequencies, coverage, Zipf, plots'],
+ ['Segmentation','segment_sentences.py','sentences, one per line'],
+ ['Length analysis','length_analysis.py, word_length_comparison.py','length statistics and plots'],
+ ['Error flags','error_analysis.py','flag counts per sentence']];
+document.getElementById('pipe').innerHTML=PIPE.map(r=>`<tr><td data-l="Stage"><b>${r[0]}</b></td><td data-l="Script"><code>${r[1]}</code></td><td data-l="Writes">${r[2]}</td></tr>`).join('');
+
+const bars=(id,rows,max,cls='')=>{document.getElementById(id).innerHTML=rows.map(([l,v,shown,c])=>`<div class="bar ${c||cls}"><span>${l}</span><span class="tr"><span class="fl" style="width:${Math.max(.4,v/max*100)}%;display:block"></span></span><span class="val">${shown}</span></div>`).join('')};
+
+bars('srcbars',[['PDF · 1,845 docs',947826,'94.8%','hl'],['Web · 126 docs',52430,'5.2%','sp']],1000256);
+bars('charbars',[['Devanagari',83.04,'83.04%','hl'],['Whitespace',11.97,'11.97%'],['Punctuation',2.87,'2.87%'],['Latin',1.21,'1.21%'],['Digits',0.76,'0.76%'],['Other',0.16,'0.16%']],83.04);
+bars('noisebars',[['No Devanagari',16.64,'16.64%','hl'],['Punctuation only',14.12,'14.12%'],['Has a digit',3.58,'3.58%'],['Has Latin',2.05,'2.05%'],['Digits only',1.96,'1.96%'],['Devanagari + Latin',0.05,'0.05%']],16.64);
+
+const COV=[['10%',2,25,25,0.01],['25%',90,797,816,0.20],['50%',12416,26924,27430,6.89],['75%',186041,194513,197380,49.57],['90%',336080,313579,317851,79.83],['95%',386093,353267,358008,89.91],['99%',426103,385018,390133,97.98]];
+bars('covbars',COV.map(r=>[`${r[0]} of text`,r[4],r[4].toFixed(2)+'%',r[0]==='50%'?'hl':'']),100);
+document.getElementById('covtab').innerHTML=COV.map(r=>`<tr${r[0]==='50%'?' class="pick"':''}><td>${r[0]}</td><td class="r">${fmt(r[1])}</td><td class="r">${fmt(r[2])}</td><td class="r">${fmt(r[3])}</td><td class="r">${r[4].toFixed(2)}%</td></tr>`).join('');
+
+const TOP=[['।',88319,'इति',13630],['॥',23535,'न',11896],['इति',13181,'च',10894],['न',11488,'वा',4284],['च',10472,'तु',3862],['-',9269,'एव',3230],['वा',3964,'तथा',3130],['।।',3851,'स',3079],['तु',3808,'हि',2562],['एव',3077,'तत्र',2400]];
+const punct=t=>/^[।॥\-]+$/.test(t);
+document.getElementById('top10').innerHTML=TOP.map((r,i)=>`<tr><td class="r">${i+1}</td><td class="dev" style="${punct(r[0])?'color:var(--redd);font-weight:600':''}">${r[0]}</td><td class="r">${fmt(r[1])}</td><td class="dev">${r[2]}</td><td class="r">${fmt(r[3])}</td></tr>`).join('');
+
+const STAGES=[['Raw',1000256,436105,'43.60%'],['Punctuation removed',858974,414551,'48.26%'],['Cleaned V1',793768,392955,'49.51%'],['Cleaned V2',803139,398164,'49.58%']];
+document.getElementById('stagebars').innerHTML=STAGES.map(([l,t,y,r])=>`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:15px"><b>${l}</b><span class="note">TTR ${r}</span></div><div class="bars" style="margin:4px 0 0"><div class="bar"><span>Tokens</span><span class="tr"><span class="fl" style="width:${t/1000256*100}%;display:block"></span></span><span class="val">${fmt(t)}</span></div><div class="bar sp"><span>Types</span><span class="tr"><span class="fl" style="width:${y/1000256*100}%;display:block"></span></span><span class="val">${fmt(y)}</span></div></div></div>`).join('');
+
+bars('endbars',[['Single danda ।',97488,'80.90%','hl'],['Double danda ॥',18786,'15.59%'],['? or !',3076,'2.55%'],['No mark',1158,'0.96%','sp']],97488);
+
+const MODES=[['keep',129482,7.74,341,11.82,0.14,92.12],['join',120508,8.31,1333,9.68,0.24,99.04],['keep + period',135954,7.37,232,14.07,0.09,93.21],['join + period',127396,7.86,735,11.45,0.15,99.18]];
+document.getElementById('modetab').innerHTML=MODES.map(m=>`<tr${m[0]==='join'?' class="pick"':''}><td data-l="Mode">${m[0]}${m[0]==='join'?' (chosen)':''}</td><td class="r" data-l="Sentences">${fmt(m[1])}</td><td class="r" data-l="Mean tokens">${m[2]}</td><td class="r" data-l="Longest">${fmt(m[3])}</td><td class="r" data-l="≤ 2 tokens">${m[4]}%</td><td class="r" data-l="> 100 tokens">${m[5]}%</td><td class="r" data-l="Proper ending">${m[6]}%</td></tr>`).join('');
+document.getElementById('modebars').innerHTML=MODES.map(m=>`<div style="margin-bottom:12px"><b style="font-size:15px">${m[0]}${m[0]==='join'?' (chosen)':''}</b><div class="bars" style="margin:4px 0 0"><div class="bar"><span>Proper ending</span><span class="tr"><span class="fl" style="width:${m[6]}%;display:block"></span></span><span class="val">${m[6]}%</span></div><div class="bar sp"><span>≤ 2 tokens</span><span class="tr"><span class="fl" style="width:${m[4]}%;display:block"></span></span><span class="val">${m[4]}%</span></div></div></div>`).join('');
+
+const TESTS=[['Single danda','रामः वनं गच्छति । सीता अनुगच्छति ।','2 sentences'],['Verse number stays','अथ योगानुशासनम् ॥ १.१ ॥ योगश्चित्तवृत्तिनिरोधः ॥ १.२ ॥','2 sentences, each with its number'],['Stray danda merged','तत् सत् । । अन्यत् ।','“तत् सत् । ।” and “अन्यत् ।”'],['Full stop not split','श्री. रामः गच्छति ।','1 sentence'],['Closing quote kept','सः अवदत् "गच्छामि ।" ततः सः अगच्छत् ।','quote stays with sentence 1'],['Join mode','रामः वनं / गच्छति । on two lines','keep: 2 lines; join: 1 sentence'],['Question mark','कः त्वम्? अहं रामः ।','2 sentences'],['Empty text','blank lines only','no sentences']];
+document.getElementById('tests').innerHTML=TESTS.map(t=>`<tr><td data-l="Case"><b>${t[0]}</b></td><td data-l="Input" class="dev">${t[1]}</td><td data-l="Expected">${t[2]}</td></tr>`).join('');
+
+bars('flagbars',[['Has digits',23368,'19.39%'],['2 tokens or fewer',11661,'9.68%'],['Starts with punctuation',7076,'5.87%'],['Starts with a number',3793,'3.15%'],['Has Latin letters',1627,'1.35%','hl'],['No ending mark',1158,'0.96%','hl'],['Dandas in the middle',969,'0.80%'],['Over 100 tokens',286,'0.24%','hl']],23368);
+
+for(const b of document.querySelectorAll('.code button')){
+ b.addEventListener('click',async()=>{
+  const txt=b.parentElement.querySelector('pre').textContent;
+  try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}
+  setTimeout(()=>{b.textContent='Copy'},1600);
+ });
+}
+
+const sections=[...document.querySelectorAll('section.view')];
+const navLinks=[...document.querySelectorAll('#nav a')];
+const pager=document.getElementById('pager');
+const show=()=>{
+ let h=location.hash.slice(1);
+ if(!VIEWS.some(v=>v[0]===h))h='overview';
+ for(const s of sections)s.hidden=s.dataset.view!==h;
+ for(const a of navLinks){if(a.getAttribute('href')==='#'+h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+ const cur=navLinks.find(a=>a.getAttribute('href')==='#'+h);
+ if(cur)cur.scrollIntoView({block:'nearest',inline:'center'});
+ const i=VIEWS.findIndex(v=>v[0]===h);
+ const p=VIEWS[i-1],n=VIEWS[i+1];
+ pager.innerHTML=(p?`<a href="#${p[0]}"><small>Previous · ${p[1]}</small>${p[2]}</a>`:'')+(n?`<a class="nx" href="#${n[0]}"><small>Next · ${n[1]}</small>${n[2]}</a>`:'');
+ window.scrollTo(0,0);
+};
+window.addEventListener('hashchange',show);
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('input,textarea'))return;
+ const i=VIEWS.findIndex(v=>v[0]===(location.hash.slice(1)||'overview'));
+ if(e.key==='ArrowRight'&&VIEWS[i+1])location.hash=VIEWS[i+1][0];
+ if(e.key==='ArrowLeft'&&i>0)location.hash=VIEWS[i-1][0];
+});
+show();
+}
+</script>
+</body>
+</html>

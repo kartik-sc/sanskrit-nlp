@@ -63,6 +63,7 @@ devanagari_letter = regex.compile(
     flags=regex.V1,
 )
 
+# elimiinates punctuation-only tokens, numeric tokens, and Latin-script tokens (English)
 number = regex.compile(r"\p{N}")
 latin = regex.compile(r"\p{Script=Latin}")
 punctuation_only = regex.compile(r"^\p{P}+$")
