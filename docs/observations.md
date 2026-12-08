@@ -21,7 +21,7 @@ Our findings reveal profound quantitative characteristics of Sanskrit morphology
 | **Hapax Legomena ($V_1$)** | 375,452 | 336,431 | 340,964 | +4,533 | -34,488 |
 | **Hapax % of Vocabulary** | **86.09%** | **85.62%** | **85.63%** | +0.01% | -0.46% |
 | **Hapax % of Total Tokens** | 37.54% | 42.38% | 42.45% | +0.07% | +4.91% |
-| **Dis Legomena ($V_2$)** | 28,958 | 27,243 | 27,558 | +315 | -1,400 |
+| **Dis Legomena ($V_2$)** | 30,510 | 28,347 | 28,707 | +360 | -1,803 |
 | **Zipf Exponent ($s$)** | 0.4543 | 0.4626 | 0.4622 | -0.0004 | +0.0079 |
 | **Zipf Goodness of Fit ($R^2$)**| 0.7375 | 0.7474 | 0.7471 | -0.0003 | +0.0096 |
 
@@ -81,8 +81,8 @@ The table below contrasts word ranks across Cleaned V2, Cleaned V1, and Raw:
 - **Linguistic Inference**: In comparison to analytic languages like English (where 1M tokens yields a TTR of roughly 2%–5%), Sanskrit is a synthetic, highly inflected,fusional language. Every nominal stem produces up to 24 distinct case-number paradigm forms (*vibhakti*), verbal roots conjugate across 10 tenses/moods (*lakāra*) across two voices (*parasmaipada* and *ātmanepada*), and prefixes (*upasarga*) create distinct lexical derivations. This morphological productivity directly suppresses token repetition and inflates vocabulary type count.
 
 ### Observation 2: Extreme Hapax Legomena Dominance (85.6% of Vocabulary)
-- **Data**: 340,964 out of 398,164 unique types in Cleaned V2 (**85.63%**) appear exactly once in the corpus (*hapax legomena*). Words occurring once or twice (*hapax* + *dis legomena*) account for **92.55%** of the entire vocabulary.
-- **Linguistic Inference**: Sanskrit possesses productive compounding (*samāsa*). Complex nominal compounds (Tatpuruṣa, Bahuvrīhi, Dvandva) create ad-hoc multi-word semantic units written without internal whitespace. Because each authorial compound can combine two, three, or more stems into a unique surface token, compounding continuously feeds an extraordinarily heavy long tail of hapax legomena.
+- **Data**: 340,964 out of 398,164 unique types in Cleaned V2 (**85.63%**) appear exactly once in the corpus (*hapax legomena*). Words occurring once or twice (*hapax* + *dis legomena*) account for **92.84%** of the entire vocabulary.
+- **Linguistic Inference**: Sanskrit possesses productive compounding (*samāsa*). Complex nominal compounds (Tatpuruṣa, Bahuvrīhi, Dvandva) create ad-hoc multi-word semantic units written without internal whitespace. Because each authorial compound can combine two, three, or more stems into a unique surface token, compounding continuously feeds an extraordinarily heavy long tail of hapax legomena (hapax + dis legomena together account for **92.84%** of the V2 vocabulary).
 
 ### Observation 3: Severe Flattening of Zipf's Law ($s \approx 0.46$)
 - **Data**: Fitting the Zipfian power law $\log_{10}(f) = \log_{10}(C) - s \cdot \log_{10}(r)$ yields an empirical exponent $s = 0.4622$ ($R^2 = 0.7471$), which deviates substantially from the canonical Zipfian exponent $s \approx 1.0$.
@@ -92,7 +92,7 @@ The table below contrasts word ranks across Cleaned V2, Cleaned V1, and Raw:
 
 ### Observation 4: Vocabulary Coverage Resistance
 - **Data**: Reaching 50% corpus coverage requires **27,430 unique types** (6.89% of vocabulary). Reaching 90% coverage requires **317,851 types** (79.83% of vocabulary). Reaching 95% requires **358,008 types** (89.91% of vocabulary).
-- **Linguistic Inference**: In English, a lexicon of ~1,000 words commonly covers 70%–75% of running text. In Sanskrit, 1,000 words cover only ~27% of running text. For downstream NLP tasks (Phase 2 language models and embeddings), standard whitespace-delimited subword tokenization without morphological segmentation (*sandhi* splitting) will suffer from catastrophic out-of-vocabulary (OOV) rates. Morphological segmentation and subword tokenizers (BPE/WordPiece) are linguistically mandatory for Sanskrit.
+- **Linguistic Inference**: In English, a lexicon of ~1,000 words commonly covers 70%–75% of running text. In Sanskrit, the top 1,000 types cover only **26.12%** of running text in Cleaned V2 (26.25% in V1). For downstream NLP tasks (Phase 2 language models and embeddings), standard whitespace-delimited subword tokenization without morphological segmentation (*sandhi* splitting) will suffer from catastrophic out-of-vocabulary (OOV) rates. Morphological segmentation and subword tokenizers (BPE/WordPiece) are linguistically mandatory for Sanskrit.
 
 ### Observation 5: Preprocessing Distortions in Raw Data
 - **Data**: In the Raw corpus, 50% coverage appeared to require only 12,416 types (versus 27,430 in V2), and 10% coverage required just 2 types (`।` and `॥`).
