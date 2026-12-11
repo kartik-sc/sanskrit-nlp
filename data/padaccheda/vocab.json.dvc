@@ -1,0 +1,5 @@
+outs:
+- md5: cf18badd36d7621bcc75f58c20d06f65
+  size: 487
+  hash: md5
+  path: vocab.json

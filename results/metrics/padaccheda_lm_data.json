@@ -1,0 +1,10 @@
+{
+  "phase1_lines": 120508,
+  "latin": 1617,
+  "leak": 471,
+  "short": 7951,
+  "vocab_size": 65,
+  "lm_train_lines": 104946,
+  "lm_val_lines": 5523,
+  "lm_train_chars": 7007126
+}
