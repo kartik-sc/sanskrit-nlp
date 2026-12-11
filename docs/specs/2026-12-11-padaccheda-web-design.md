@@ -164,10 +164,11 @@ result at once.
 
 - A root `.vercelignore` uploads only `web/` from CLI deploys.
 - The hosted API runs `PADACCHEDA_RUNTIME=lite`: NumPy reimplementations of the
-  models (`lstm_numpy.py`, `byt5_numpy.py`), no torch. Vercel caps a Python
-  function's own files at 225 MB, so it serves the two LSTMs and the lexicon;
-  the 304 MB int8 ByT5 runs on any host with room for it.
-  `deploy/api/stage.py` stages code, lexicon and weights, which are DVC-tracked
+  models (`lstm_numpy.py`, `byt5_numpy.py`), no torch. `vakya-api` serves the
+  two LSTMs and the lexicon; the 304 MB int8 ByT5 is a separate project,
+  `vakya-byt5` (large functions, loaded on first use), which the site calls
+  when `NEXT_PUBLIC_BYT5_API_URL` is set.
+  `deploy/stage.py` stages code, lexicon and weights, which are DVC-tracked
   and so cannot be built from git.
 - `NEXT_PUBLIC_API_URL` points the Reader at the API (default
   `http://127.0.0.1:8000`); the API must list the site in `PADACCHEDA_ORIGINS`.

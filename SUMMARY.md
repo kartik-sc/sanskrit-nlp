@@ -268,29 +268,47 @@ sequenceDiagram
 
 ---
 
-## 11. Running it online for free
+## 11. Running it online for free, and fully offline
+
+### Online
 
 ```mermaid
 flowchart LR
-    U["Visitor's browser"] --> FE["vakya-nu.vercel.app<br/>Next.js site<br/>(Vercel)"]
-    FE -->|"split / lookup"| BE["vakya-api.vercel.app<br/>Python API<br/>(Vercel)"]
+    U["Visitor's browser"] --> FE["vakya-nu.vercel.app<br/>Next.js site"]
+    FE -->|"LSTM splits, lookups"| BE["vakya-api<br/>LSTMs + dictionary"]
+    FE -->|"ByT5 splits"| BY["vakya-byt5<br/>ByT5 alone"]
     BE --> L1["LSTM, Phase I start"]
     BE --> L2["LSTM, random start"]
     BE --> DB["Dictionary"]
-    DEV["Developer machine<br/>(GPU)"] -.->|"ByT5 runs here"| BY["ByT5-small"]
+    BY --> B5["ByT5-small, int8"]
 ```
 
-The free hosting has two limits we had to work around:
+All three parts run on Vercel's free plan. Two problems had to be solved:
 
-1. **PyTorch is too large** for a free serverless function. So the LSTM was
-   rewritten in plain NumPy (`lstm_numpy.py`). It gives the same output as
-   the original on 100% / 99.8% of 500 test lines and splits a verse in
-   about 30–140 ms online.
-2. **ByT5 is too large too.** We also rewrote it in NumPy (`byt5_numpy.py`)
-   and shrank its weights to 8-bit numbers. This shrinking **loses nothing**:
-   member F1 0.8805 against 0.8803 for the original. But at 304 MB it is
-   still over the 225 MB Vercel allows for a function's own files, so ByT5
-   currently runs on the development machine and appears greyed out online.
+1. **PyTorch is too large** for a free serverless function. Both models
+   were rewritten in plain NumPy (`lstm_numpy.py`, `byt5_numpy.py`) and
+   checked against the originals: the LSTMs give the same output on
+   100% / 99.8% of 500 test lines.
+2. **ByT5 is large and slow on a CPU.** Its weights were shrunk to 8-bit
+   numbers, which **loses nothing** (member F1 0.8805 against 0.8803), and
+   it runs as its own function so it can never slow the LSTMs down.
+
+| Online, one verse | Time | Memory |
+|---|---:|---:|
+| LSTM | 0.03–0.14 s | small |
+| ByT5 | about 7.5 s | 1.25 GB of 2 GB |
+
+The free plan includes 4 hours of computing time a month, enough for
+roughly 1,900 ByT5 verses, so the site keeps the fast LSTM as its default
+and ByT5 is one click away.
+
+### Offline
+
+On a laptop with the models downloaded, one command runs everything with
+no internet: `.\start-local.ps1`. It starts all three models (on the GPU if
+there is one), the dictionary and the website. Fonts and charts are bundled,
+so nothing is fetched from outside; this was tested with all outside
+connections blocked.
 
 ---
 

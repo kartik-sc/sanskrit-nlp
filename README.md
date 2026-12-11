@@ -85,8 +85,9 @@ three seeds (+1.8 points on average). Full report:
 | `src/acquisition`, `src/preprocessing`, `src/analysis`, `src/segmentation` | Phase I pipeline |
 | `src/padaccheda/` | Phase II: data, models, evaluation, dictionary, API |
 | `web/` | Vākya frontend (Next.js) |
-| `deploy/api/` | Staging script and config for the API on Vercel |
+| `deploy/` | Staging script and Vercel config for the API projects (`api`, `byt5`) |
 | `tests/` | Automated tests (`pytest tests -q`) |
+| `start-local.ps1` | Runs the whole application offline |
 | `results/` | Metrics, tables and plots |
 | `docs/` | Phase I and Phase II documentation |
 | `report/` | Phase I report |
@@ -125,23 +126,34 @@ npm install
 npm run dev                        # http://localhost:3000, uses the API on :8000
 ```
 
+**Everything offline, in one step (Windows).** After the setup above has
+been done once online, this runs the API with all three models (GPU if
+available, else CPU) and the site, with no internet:
+
+```powershell
+.\start-local.ps1                  # Ctrl+C stops it; see docs/PADACCHEDA.md §7.3
+```
+
 To retrain, evaluate and regenerate every table, follow
 [docs/PADACCHEDA.md §9](docs/PADACCHEDA.md#9-reproduce).
 
 ## Deployment
 
-Both parts run on Vercel's free tier.
+Everything online runs on Vercel's free tier, in three projects.
 
 | Part | Vercel project | How it deploys |
 |---|---|---|
-| Frontend (`web/`) | `vakya` | From the repository; `NEXT_PUBLIC_API_URL` points at the API |
-| API | `vakya-api` | `python deploy/api/stage.py`, then `cd deploy/api && vercel deploy --prod` |
+| Frontend (`web/`) | `vakya` | From the repository. `NEXT_PUBLIC_API_URL` points at the API and `NEXT_PUBLIC_BYT5_API_URL` at ByT5 |
+| LSTMs and dictionary | `vakya-api` | `python deploy/stage.py api`, then `cd deploy/api && vercel deploy --prod` |
+| ByT5 | `vakya-byt5` | `python deploy/stage.py byt5`, then `cd deploy/byt5 && vercel deploy --prod` |
 
-The hosted API runs NumPy versions of the LSTMs (`PADACCHEDA_RUNTIME=lite`),
-because PyTorch does not fit in a Vercel function. ByT5 also has a NumPy
-int8 version with the same accuracy, but at 304 MB it exceeds Vercel's
-225 MB limit, so online it is shown as unavailable. See
-[docs/PADACCHEDA.md §7.2](docs/PADACCHEDA.md#72-deployment-lstm_numpypy-byt5_numpypy-deployapi).
+PyTorch does not fit in a Vercel function, so the hosted models are NumPy
+reimplementations (`PADACCHEDA_RUNTIME=lite`) that match PyTorch's output.
+ByT5 uses int8 weights with the same accuracy (member F1 0.8805 against
+0.8803). It runs as its own function because it needs 1.2 GB of memory and
+about 7.5 s per verse on Vercel's CPU. Details, benchmarks and the free-tier
+CPU budget are in
+[docs/PADACCHEDA.md §7.2](docs/PADACCHEDA.md#72-deployment-lstm_numpypy-byt5_numpypy-deploy).
 
 ## Data and licences
 
