@@ -1,17 +1,29 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Schibsted_Grotesk, Tiro_Devanagari_Sanskrit } from "next/font/google";
+import localFont from "next/font/local";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
-const grotesk = Schibsted_Grotesk({ variable: "--font-grotesk", subsets: ["latin", "latin-ext"] });
-const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"], subsets: ["latin", "latin-ext"] });
-const tiro = Tiro_Devanagari_Sanskrit({
+// The fonts ship with the app (SIL OFL 1.1, licences beside the files), so a
+// build or a visit needs no font CDN and works offline.
+const grotesk = localFont({
+  src: "./fonts/SchibstedGrotesk-Variable.woff2",
+  variable: "--font-grotesk",
+  weight: "400 900",
+});
+const plexMono = localFont({
+  src: [
+    { path: "./fonts/IBMPlexMono-Regular.woff2", weight: "400" },
+    { path: "./fonts/IBMPlexMono-Medium.woff2", weight: "500" },
+  ],
+  variable: "--font-plex-mono",
+});
+const tiro = localFont({
+  src: "./fonts/TiroDevanagariSanskrit-Regular.woff2",
   variable: "--font-tiro",
   weight: "400",
-  subsets: ["devanagari", "latin", "latin-ext"],
 });
 
 export const metadata: Metadata = {
