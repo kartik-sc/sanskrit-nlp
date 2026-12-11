@@ -92,7 +92,12 @@ const post = (body: unknown, signal?: AbortSignal): RequestInit => ({
   signal,
 });
 
-/** Health of the main API, with ByT5 added when its own server answers. */
+/**
+ * Health of the main API, with ByT5 added when its own server answers.
+ * default_model stays the main API's (the Phase I LSTM online): the hosted
+ * ByT5 is the most accurate model but takes seconds per verse on a shared
+ * CPU quota, so it is offered, not started with.
+ */
 async function health(signal?: AbortSignal): Promise<Health> {
   const byt5 = BYT5_URL ? request<Health>(BYT5_URL, "/health", { signal }, 10_000).catch(() => null) : null;
   const [main, remote] = await Promise.all([request<Health>(API_URL, "/health", { signal }, 8_000), byt5]);

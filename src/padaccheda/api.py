@@ -16,7 +16,7 @@ Environment (defaults are the repo paths):
     PADACCHEDA_RATE_LIMIT  /split and /compare calls allowed (0, no limit)
                         per client per minute before a 429
 
-/split runs one model (the best loaded one by default); /compare runs every
+/split runs one model (by default the most accurate one loaded); /compare runs every
 loaded model on the same text.
 Inference is serialised with a lock: the models are not shared safely
 between threads and one request at a time is enough for a reading tool.

@@ -13,7 +13,7 @@ import {
 } from "@/components/research/charts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MODELS } from "@/lib/models";
-import { compact, f3, int, pct, research, row, run, SYSTEM_LABELS } from "@/lib/research";
+import { compact, f3, HOSTED, int, modelRoles, pct, research, row, run, SYSTEM_LABELS } from "@/lib/research";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Research Lab" };
@@ -57,6 +57,7 @@ export default function ResearchPage() {
   const lexiconStats = lexicon.test_coverage;
   const byt5Errors = errors.error_classes.byt5;
   const halfCoverage = phase1.coverage.find((c) => c.coverage === 0.5);
+  const roles = modelRoles();
 
   return (
     <div className="mx-auto max-w-[88rem] px-5 pb-10 sm:px-8">
@@ -64,8 +65,7 @@ export default function ResearchPage() {
         <h1 className="text-[2rem] leading-[1.08] font-semibold tracking-[-0.02em]">How the splitter was built and measured.</h1>
         <div>
           <p className="max-w-[60ch] text-[0.95rem] leading-relaxed text-muted-foreground">
-            Padaccheda, Phase II of the project: data, models, evaluation and errors. Every number on this page is generated
-            from the project&apos;s evaluation files; none is typed in by hand.
+            Padaccheda, Phase II of the project: data, models, evaluation and errors.
           </p>
           <nav aria-label="Sections" className="mt-6 grid grid-cols-2 gap-x-6 border-t border-border sm:grid-cols-4">
             {SECTIONS.map(([id, label], i) => (
@@ -105,7 +105,7 @@ export default function ResearchPage() {
             </Panel>
           )}
           <StatGrid>
-            <Stat value={f3(byt5.member_f1)} label="Member F1, best model (ByT5)" note={`identity baseline ${f3(identity.member_f1)}`} />
+            <Stat value={f3(byt5.member_f1)} label="Member F1, most accurate model (ByT5)" note={`identity baseline ${f3(identity.member_f1)}`} />
             <Stat value={pct(byt5.exact_match)} label="Lines split exactly right" />
             <Stat value={pct(byt5.char_error_rate)} label="Character error rate" note={`identity ${pct(identity.char_error_rate)}`} />
             <Stat value={int(byt5.lines)} label="Test lines, from works never seen in training" />
@@ -376,6 +376,25 @@ export default function ResearchPage() {
               base-seed runs served in the Reader.
             </p>
           </Panel>
+          <Panel title="Which model, for what">
+            <dl className="grid gap-x-8 gap-y-4 text-sm leading-relaxed md:grid-cols-3">
+              {MODELS.map((m) => (
+                <div key={m.id} className="border-t border-border pt-3">
+                  <dt className="label text-foreground">{roles[m.id].role}</dt>
+                  <dd className="mt-1">
+                    <span className="font-medium">{m.short}.</span> <span className="text-muted-foreground">{roles[m.id].basis}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-5 max-w-[75ch] text-sm leading-relaxed">
+              ByT5 was not set aside for its accuracy: it is the best model on every test metric. The site starts with the Phase I
+              LSTM because it runs on a free plan with one shared vCPU and {HOSTED.cpuHoursPerMonth} hours of CPU a month, where
+              ByT5 needs {int(HOSTED.byt5PeakMemoryMb)} MB of memory and {HOSTED.byt5SecondsPerVerse} s per verse against{" "}
+              {HOSTED.lstmSecondsPerVerse} s for the LSTM. The default gives up {f3(byt5.member_f1 - phase1Lstm.member_f1)} member F1. ByT5 is
+              one click away in the Reader and runs in every comparison; on a local GPU it is the default.
+            </p>
+          </Panel>
         </Section>
 
         <Section
@@ -467,7 +486,7 @@ export default function ResearchPage() {
 
       <footer className="border-t border-rule pt-4 font-mono text-[0.7rem] leading-relaxed text-muted-foreground">
         <p>
-          Generated from commit {research.git_commit ?? "unknown"} · DCS revision {provenance.dcs_revision} · split seed{" "}
+          Made from commit {research.git_commit ?? "unknown"} · DCS revision {provenance.dcs_revision} · split seed{" "}
           {provenance.split_seed} · Vedic time slots excluded: {provenance.excluded_time_slots.join(", ")}
         </p>
         <p>
