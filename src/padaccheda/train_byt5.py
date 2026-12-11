@@ -4,8 +4,9 @@ ByT5 reads UTF-8 bytes, so a Devanagari character costs three positions;
 pairs longer than --max-src-bytes / --max-tgt-bytes are skipped in training
 (not truncated, which would teach wrong targets) and the skip count is logged.
 
-Optimiser: Adafactor with a fixed learning rate and cosine decay, the usual
-T5 fine-tuning recipe, which keeps optimiser memory small enough for 8 GB.
+Optimiser: Adafactor with an explicit learning rate (not its relative step
+size), linear warmup and cosine decay; the usual T5 fine-tuning recipe, and
+its factored statistics keep optimiser memory small.
 Use --max-steps for a smoke test that measures throughput and memory.
 Measured on an 8 GB RTX 4060: without gradient checkpointing batch 8 already
 exceeds 8 GB; with it, batch 32 fits short samples but nears the limit on the
