@@ -39,3 +39,6 @@ Thumbs.db
 
 # Per-line predictions (regenerable, tracked with DVC)
 /results/padaccheda/predictions_*.jsonl
+
+# Browser-test artifacts
+/.playwright-mcp/
