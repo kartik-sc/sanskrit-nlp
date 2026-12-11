@@ -1,0 +1,14 @@
+{
+  "form_lemma_pairs": 215461,
+  "forms": 201119,
+  "dcs_lemmas": 180169,
+  "mw_headwords": 194083,
+  "mw_senses": 275909,
+  "test_coverage": {
+    "words": 41894,
+    "known_form": 0.9441,
+    "any_candidate": 0.9531,
+    "with_gloss": 0.9516,
+    "with_mw_gloss": 0.9178
+  }
+}

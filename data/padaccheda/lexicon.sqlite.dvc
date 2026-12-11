@@ -1,0 +1,5 @@
+outs:
+- md5: ac24433782b6ed4d2052c79318851a60
+  size: 74547200
+  hash: md5
+  path: lexicon.sqlite
