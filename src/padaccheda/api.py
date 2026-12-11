@@ -5,10 +5,13 @@
 Environment (defaults are the repo paths):
     PADACCHEDA_MODELS   directory with the checkpoints     (models/padaccheda)
     PADACCHEDA_DATA     directory with vocab and lexicon   (data/padaccheda)
-    PADACCHEDA_ENABLED  comma-separated model ids to load  (all)
+    PADACCHEDA_RUNTIME  torch, or lite for the torch-free  (torch)
+                        NumPy LSTMs used on Vercel
+    PADACCHEDA_ENABLED  comma-separated model ids to load  (all the runtime has)
     PADACCHEDA_ORIGINS  comma-separated CORS origins       (http://localhost:3000)
 
-/split runs one model; /compare runs every loaded model on the same text.
+/split runs one model (the best loaded one by default); /compare runs every
+loaded model on the same text.
 Inference is serialised with a lock: the models are not shared safely
 between threads and one request at a time is enough for a reading tool.
 """
@@ -33,10 +36,17 @@ from src.padaccheda.sandhi import SpanKind, align
 ModelId = Literal["byt5", "lstm-phase1", "lstm-random"]
 # Best validation member F1 first: ByT5 0.867, LSTM Phase I 0.824, LSTM random.
 MODEL_ORDER: tuple[ModelId, ...] = ("byt5", "lstm-phase1", "lstm-random")
-CHECKPOINTS: dict[str, tuple[str, str]] = {
-    "byt5": ("byt5", "byt5"),
-    "lstm-phase1": ("lstm", "lstm_phase1_50k.pt"),
-    "lstm-random": ("lstm", "lstm_random_50k.pt"),
+# Runtime -> model id -> (pipeline.load_system name, file under PADACCHEDA_MODELS).
+RUNTIMES: dict[str, dict[str, tuple[str, str]]] = {
+    "torch": {
+        "byt5": ("byt5", "byt5"),
+        "lstm-phase1": ("lstm", "lstm_phase1_50k.pt"),
+        "lstm-random": ("lstm", "lstm_random_50k.pt"),
+    },
+    "lite": {
+        "lstm-phase1": ("lstm-numpy", "lstm_phase1_50k.npz"),
+        "lstm-random": ("lstm-numpy", "lstm_random_50k.npz"),
+    },
 }
 MAX_TEXT = 2000
 
@@ -51,7 +61,7 @@ def iast(text: str) -> str:
 class SplitRequest(BaseModel):
     """Request body for one-model segmentation."""
     text: str = Field(min_length=1, max_length=MAX_TEXT)
-    model: ModelId = "byt5"
+    model: ModelId | None = None     # None: Health.default_model
 
 
 class CompareRequest(BaseModel):
@@ -115,11 +125,12 @@ Loader = Callable[[], tuple[dict[str, Splitter], Lexicon | None]]
 def load_from_env() -> tuple[dict[str, Splitter], Lexicon | None]:
     models = Path(os.environ.get("PADACCHEDA_MODELS", "models/padaccheda"))
     data = Path(os.environ.get("PADACCHEDA_DATA", "data/padaccheda"))
-    enabled = os.environ.get("PADACCHEDA_ENABLED", ",".join(MODEL_ORDER)).split(",")
+    available = RUNTIMES[os.environ.get("PADACCHEDA_RUNTIME", "torch")]
+    enabled = os.environ.get("PADACCHEDA_ENABLED", ",".join(available)).split(",")
     splitters = {}
     for model_id in MODEL_ORDER:
-        if model_id in enabled:
-            system, checkpoint = CHECKPOINTS[model_id]
+        if model_id in enabled and model_id in available:
+            system, checkpoint = available[model_id]
             splitters[model_id] = load_system(system, str(models / checkpoint), data, batch_size=16)
     lexicon_path = data / "lexicon.sqlite"
     return splitters, Lexicon(lexicon_path) if lexicon_path.exists() else None
@@ -144,10 +155,11 @@ def create_app(load: Loader = load_from_env) -> FastAPI:
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"],
                        allow_headers=["Content-Type"])
 
-    def run(model: str, text: str) -> SplitResult:
+    def run(model: str | None, text: str) -> SplitResult:
+        model = model or next((m for m in MODEL_ORDER if m in systems), None)
         system = systems.get(model)
         if system is None:
-            raise HTTPException(503, f"model {model} is not loaded")
+            raise HTTPException(503, f"model {model} is not loaded" if model else "no model is loaded")
         start = time.perf_counter()
         with lock:
             pieces = system.pieces(text)

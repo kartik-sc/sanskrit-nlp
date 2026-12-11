@@ -110,6 +110,10 @@ def load_system(name: str, checkpoint: str | None = None, data_dir: Path = Path(
     """A batch splitter: list of normalised lines -> list of segmented lines."""
     if name == "identity":
         return lambda sources: list(sources)
+    if name == "lstm-numpy":  # torch-free, for serving; see lstm_numpy.py
+        from src.padaccheda.lstm_numpy import load
+        from src.padaccheda.vocab import CharVocab
+        return load(Path(checkpoint), CharVocab.load(Path(data_dir) / "vocab.json"))
     from src.padaccheda.utils import device
     dev = device()
     if name == "lstm":

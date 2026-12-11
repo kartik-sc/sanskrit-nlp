@@ -91,6 +91,14 @@ def test_split_rejects_bad_requests(client, payload, status):
     assert client.post("/split", json=payload).status_code == status
 
 
+def test_split_defaults_to_the_best_loaded_model():
+    with TestClient(create_app(lambda: ({"lstm-random": stub}, None))) as c:
+        assert c.post("/split", json={"text": "धर्मक्षेत्रे"}).json()["model"] == "lstm-random"
+    with TestClient(create_app(lambda: ({}, None))) as c:
+        response = c.post("/split", json={"text": "धर्मक्षेत्रे"})
+        assert (response.status_code, response.json()["detail"]) == (503, "no model is loaded")
+
+
 def test_lookup_labels_corpus_frequency(client):
     body = client.get("/lookup/इव").json()
     [cand] = body["candidates"]

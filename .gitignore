@@ -48,3 +48,8 @@ Thumbs.db
 # Vercel CLI link and pulled env
 .vercel
 .env*.local
+
+# API staged for Vercel by deploy/api/stage.py
+/deploy/api/src/
+/deploy/api/data/
+/deploy/api/models/
