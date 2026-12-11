@@ -1,0 +1,177 @@
+{
+  "settings": {
+    "data_dir": "data/padaccheda",
+    "out": "models/padaccheda/lstm_random_50k.pt",
+    "history": "results/metrics/padaccheda_lstm_random_50k_history.json",
+    "init_lm": null,
+    "train_size": 50000,
+    "val_size": 5000,
+    "decode_size": 1000,
+    "emb_dim": 128,
+    "hidden": 256,
+    "epochs": 20,
+    "batch_size": 64,
+    "lr": 0.001,
+    "patience": 3,
+    "seed": 13
+  },
+  "train_pairs": 50000,
+  "transferred": [],
+  "parameters": 3773377,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.7284,
+      "val_loss": 0.1643,
+      "val_exact": 0.233,
+      "val_member_f1": 0.6659,
+      "val_word_f1": 0.6815,
+      "train_seconds": 18.6
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.1107,
+      "val_loss": 0.1345,
+      "val_exact": 0.304,
+      "val_member_f1": 0.7129,
+      "val_word_f1": 0.7162,
+      "train_seconds": 18.0
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.0862,
+      "val_loss": 0.1188,
+      "val_exact": 0.345,
+      "val_member_f1": 0.7384,
+      "val_word_f1": 0.7392,
+      "train_seconds": 17.8
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.0746,
+      "val_loss": 0.1178,
+      "val_exact": 0.345,
+      "val_member_f1": 0.7522,
+      "val_word_f1": 0.754,
+      "train_seconds": 18.7
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.0658,
+      "val_loss": 0.1066,
+      "val_exact": 0.392,
+      "val_member_f1": 0.7741,
+      "val_word_f1": 0.774,
+      "train_seconds": 17.7
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.0615,
+      "val_loss": 0.1104,
+      "val_exact": 0.384,
+      "val_member_f1": 0.7776,
+      "val_word_f1": 0.7792,
+      "train_seconds": 17.7
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.0572,
+      "val_loss": 0.1086,
+      "val_exact": 0.388,
+      "val_member_f1": 0.7832,
+      "val_word_f1": 0.7815,
+      "train_seconds": 17.9
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.053,
+      "val_loss": 0.1095,
+      "val_exact": 0.393,
+      "val_member_f1": 0.7835,
+      "val_word_f1": 0.7819,
+      "train_seconds": 19.4
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.0502,
+      "val_loss": 0.1081,
+      "val_exact": 0.389,
+      "val_member_f1": 0.7736,
+      "val_word_f1": 0.7722,
+      "train_seconds": 19.0
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.048,
+      "val_loss": 0.1073,
+      "val_exact": 0.399,
+      "val_member_f1": 0.777,
+      "val_word_f1": 0.7744,
+      "train_seconds": 18.4
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.046,
+      "val_loss": 0.1009,
+      "val_exact": 0.425,
+      "val_member_f1": 0.7877,
+      "val_word_f1": 0.7858,
+      "train_seconds": 17.7
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.0446,
+      "val_loss": 0.1088,
+      "val_exact": 0.42,
+      "val_member_f1": 0.7816,
+      "val_word_f1": 0.7796,
+      "train_seconds": 18.3
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.0424,
+      "val_loss": 0.1045,
+      "val_exact": 0.438,
+      "val_member_f1": 0.796,
+      "val_word_f1": 0.7954,
+      "train_seconds": 18.6
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.0409,
+      "val_loss": 0.1035,
+      "val_exact": 0.444,
+      "val_member_f1": 0.8011,
+      "val_word_f1": 0.8023,
+      "train_seconds": 18.9
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.0399,
+      "val_loss": 0.1089,
+      "val_exact": 0.412,
+      "val_member_f1": 0.7839,
+      "val_word_f1": 0.7829,
+      "train_seconds": 18.1
+    },
+    {
+      "epoch": 16,
+      "train_loss": 0.0378,
+      "val_loss": 0.1032,
+      "val_exact": 0.428,
+      "val_member_f1": 0.799,
+      "val_word_f1": 0.8002,
+      "train_seconds": 18.6
+    },
+    {
+      "epoch": 17,
+      "train_loss": 0.0364,
+      "val_loss": 0.1141,
+      "val_exact": 0.417,
+      "val_member_f1": 0.7907,
+      "val_word_f1": 0.7908,
+      "train_seconds": 18.0
+    }
+  ],
+  "best_val_member_f1": 0.8011
+}
