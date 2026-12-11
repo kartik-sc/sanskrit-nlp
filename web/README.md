@@ -15,8 +15,20 @@ PyTorch one or the torch-free one that is deployed:
 
 ```bash
 uvicorn src.padaccheda.api:app --port 8000                 # all models, needs torch
-cd deploy/api && uvicorn app:app --port 8000               # as on Vercel, after stage.py
+cd deploy/api && uvicorn app:app --port 8000               # as on Vercel, after deploy/stage.py
 ```
+
+`..\start-local.ps1` runs the whole thing offline in one step: the PyTorch
+API on the GPU (or CPU), and a production build of this app pointed at it.
+
+Online, ByT5 is served by its own project (`deploy/byt5`) because it does
+not fit beside the LSTMs. Setting `NEXT_PUBLIC_BYT5_API_URL` sends ByT5
+requests there; `/health` and Compare then combine the two servers, and a
+ByT5 failure is shown in its row instead of failing the whole comparison.
+
+Fonts (Schibsted Grotesk, IBM Plex Mono, Tiro Devanagari Sanskrit) are in
+`src/app/fonts` under the SIL Open Font License, so neither a build nor a
+visit needs a font CDN.
 
 The Research page is static. Its data, `src/data/research.json`, is
 generated from the committed results and should not be edited by hand:
