@@ -11,11 +11,20 @@ for Sanskrit natural language processing.
 - Word and sentence length analysis
 - Comparative linguistic experiments
 
-## Phase 2
-- Word embeddings
-- Language modelling
-- Neural networks
-- Named entity recognition
+## Phase 2: Padaccheda
+Neural word segmentation (sandhi and compound splitting) with dictionary
+lookup. See [docs/PADACCHEDA.md](docs/PADACCHEDA.md).
+- Supervised pairs from the Digital Corpus of Sanskrit, split by work
+- Character LSTM encoder-decoder, with and without initialisation from a
+  language model pretrained on the Phase I corpus
+- Fine-tuned ByT5-small
+- Form → lemma → gloss lookup (DCS, Monier-Williams) and a Gradio reading assistant
+
+```bash
+pip install -r requirements-phase2.txt   # after installing PyTorch for your CUDA
+dvc pull
+python -m src.padaccheda.app --system byt5 --checkpoint models/padaccheda/byt5
+```
 
 ## Data
 Language: Sanskrit
