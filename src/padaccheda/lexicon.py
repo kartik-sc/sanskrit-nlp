@@ -28,7 +28,6 @@ from indic_transliteration import sanscript
 
 from src.padaccheda.metrics import LEVELS
 from src.padaccheda.text import iast_to_devanagari
-from src.padaccheda.utils import read_jsonl, write_json
 
 MAX_MW_SENSES = 8
 MAX_SENSE_CHARS = 300
@@ -179,6 +178,9 @@ def coverage(lexicon: Lexicon, records: list[dict]) -> dict:
 
 
 def main():
+    # utils pulls in torch; keep it out of the import path the API uses.
+    from src.padaccheda.utils import read_jsonl, write_json
+
     ap = argparse.ArgumentParser(description="Build the Padaccheda lexicon (SQLite)")
     ap.add_argument("--data-dir", default="data/padaccheda")
     ap.add_argument("--dcs-dictionary", required=True, help="<dcs repo>/dcs/data/conllu/lookup/dictionary.csv")

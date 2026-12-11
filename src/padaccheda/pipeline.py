@@ -38,6 +38,7 @@ class Piece:
 
 
 def normalize_input(text: str) -> str:
+    """Normalise IAST or Devanagari input before model inference."""
     text = nfc(text)
     if _LATIN.search(text):
         text = sanscript.transliterate(text, sanscript.IAST, sanscript.DEVANAGARI)
@@ -56,6 +57,18 @@ def chunks(run: str, size: int = MAX_CHUNK) -> list[str]:
         else:
             cur = f"{cur} {word}" if cur else word
     return out + [cur] if cur else out
+
+
+def joined(pieces: list[Piece]) -> str:
+    """Pieces back into one line: model output for Sanskrit runs, the input
+    for everything else, single-spaced."""
+    out = " ".join((p.split if p.split is not None else p.text).strip() for p in pieces)
+    return " ".join(out.split())
+
+
+def split_words(pieces: list[Piece]) -> list[str]:
+    """Words of the model output in order; compounds stay hyphen-joined."""
+    return [w for p in pieces if p.split for w in p.split.split()]
 
 
 class Padaccheda:
@@ -82,8 +95,7 @@ class Padaccheda:
     def split(self, text: str) -> str:
         """The `predict(text) -> split_text` interface: segmented text with
         punctuation kept in place."""
-        out = " ".join((p.split if p.split is not None else p.text).strip() for p in self.pieces(text))
-        return " ".join(out.split())
+        return joined(self.pieces(text))
 
     def words(self, text: str) -> list[str]:
         """Segmented words and compound members, in order."""
@@ -98,6 +110,13 @@ def load_system(name: str, checkpoint: str | None = None, data_dir: Path = Path(
     """A batch splitter: list of normalised lines -> list of segmented lines."""
     if name == "identity":
         return lambda sources: list(sources)
+    if name == "lstm-numpy":  # torch-free, for serving; see lstm_numpy.py
+        from src.padaccheda.lstm_numpy import load
+        from src.padaccheda.vocab import CharVocab
+        return load(Path(checkpoint), CharVocab.load(Path(data_dir) / "vocab.json"))
+    if name == "byt5-numpy":  # torch-free int8 ByT5; see byt5_numpy.py
+        from src.padaccheda.byt5_numpy import load
+        return load(Path(checkpoint))
     from src.padaccheda.utils import device
     dev = device()
     if name == "lstm":

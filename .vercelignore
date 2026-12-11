@@ -1,0 +1,7 @@
+# Vercel builds only the web app (project root directory: web/).
+# Upload nothing else: data, models and Python sources stay local.
+/*
+!/web
+/web/node_modules
+/web/.next
+/web/.env*

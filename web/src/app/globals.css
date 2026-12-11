@@ -1,0 +1,160 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-grotesk);
+  --font-mono: var(--font-plex-mono);
+  --font-deva: var(--font-tiro);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-rubric: var(--rubric);
+  --color-rule: var(--rule);
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-2xl: 3px;
+
+  /* Restored characters arrive in ink and settle into red once the cut has passed. */
+  --animate-settle: settle 0.45s ease-out 0.55s both;
+  /* The loading blade: a red hairline passing back and forth over the source. */
+  --animate-blade: blade 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate;
+
+  @keyframes settle {
+    from {
+      color: var(--foreground);
+    }
+  }
+  @keyframes blade {
+    from {
+      left: 0%;
+    }
+    to {
+      left: 100%;
+    }
+  }
+}
+
+/*
+ * Ink on paper, and one colour: vermilion (sindoor), used the way scribes
+ * used red ink, only for what deserves marking. Here that is what the model
+ * restored, what is selected, and the best result. Everything else is ink.
+ */
+:root {
+  --background: #f3efe6;
+  --foreground: #17130f;
+  --card: #f3efe6;
+  --card-foreground: #17130f;
+  --popover: #fbf9f4;
+  --popover-foreground: #17130f;
+  --primary: #17130f;
+  --primary-foreground: #f3efe6;
+  --secondary: #e9e3d6;
+  --secondary-foreground: #17130f;
+  --muted: #e9e3d6;
+  --muted-foreground: #5f574d;
+  --accent: #e9e3d6;
+  --accent-foreground: #17130f;
+  --destructive: #b8301a;
+  --border: #d3cbbb;
+  --rule: #17130f;
+  --input: #d3cbbb;
+  --ring: #c4341b;
+  --rubric: #c4341b;
+  --chart-1: #c4341b;
+  --chart-2: #17130f;
+  --chart-3: #948a7c;
+  --chart-4: #c9c0b0;
+  --chart-5: #5f574d;
+}
+
+.dark {
+  --background: #13110e;
+  --foreground: #ece6d9;
+  --card: #13110e;
+  --card-foreground: #ece6d9;
+  --popover: #1c1915;
+  --popover-foreground: #ece6d9;
+  --primary: #ece6d9;
+  --primary-foreground: #13110e;
+  --secondary: #221e19;
+  --secondary-foreground: #ece6d9;
+  --muted: #221e19;
+  --muted-foreground: #aaa093;
+  --accent: #221e19;
+  --accent-foreground: #ece6d9;
+  --destructive: #ff7259;
+  --border: #39332b;
+  --rule: #ece6d9;
+  --input: #39332b;
+  --ring: #ff6b4f;
+  --rubric: #ff6b4f;
+  --chart-1: #ff6b4f;
+  --chart-2: #ece6d9;
+  --chart-3: #877d70;
+  --chart-4: #4a433a;
+  --chart-5: #aaa093;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/60;
+  }
+  html {
+    @apply font-sans;
+    font-feature-settings: "ss01";
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  ::selection {
+    background: var(--rubric);
+    color: var(--background);
+  }
+  :focus-visible {
+    outline: 2px solid var(--rubric);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .deva {
+    font-family: var(--font-tiro), serif;
+    line-height: 1.75;
+  }
+  /* Small mono labels: the instrument's engraving. ASCII text only, since
+     uppercase mangles IAST diacritics. */
+  .label {
+    @apply font-mono text-[0.68rem] font-medium tracking-[0.12em] text-muted-foreground uppercase;
+  }
+  .num {
+    @apply font-mono tabular-nums;
+  }
+  .rubric {
+    color: var(--rubric);
+  }
+}

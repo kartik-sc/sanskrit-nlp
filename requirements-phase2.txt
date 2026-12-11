@@ -8,6 +8,13 @@ indic_transliteration==2.3.115
 defusedxml==0.7.1
 numpy==2.5.5
 matplotlib==3.11.2
-gradio==6.33.0
 gensim==4.4.0
+scipy==1.18.1
+gradio==6.33.0
+# Web API (src/padaccheda/api.py)
+fastapi==0.167.0
+uvicorn==0.56.0
+pydantic==2.14.4
+regex==2026.12.10
+httpx==0.29.0
 pytest==9.2.0

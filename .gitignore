@@ -44,3 +44,12 @@ Thumbs.db
 
 # Browser-test artifacts
 /.playwright-mcp/
+
+# Vercel CLI link and pulled env
+.vercel
+.env*.local
+
+# API projects staged for Vercel by deploy/stage.py
+/deploy/*/src/
+/deploy/*/data/
+/deploy/*/models/
