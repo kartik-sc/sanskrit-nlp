@@ -1,0 +1,45 @@
+# Keep the Research Lab in step with the committed results: when results/ or
+# the exporter changes on main, regenerate web/src/data/research.json and
+# commit it. Vercel then redeploys from that commit.
+name: research-export
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "results/**"
+      - "src/padaccheda/export_web.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: research-export
+  cancel-in-progress: false
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # export_web.py uses only the standard library and committed files.
+      - name: Regenerate research.json
+        run: python -m src.padaccheda.export_web
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- web/src/data/research.json; then
+            echo "research.json is up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/src/data/research.json
+          git commit -m "chore(research): regenerate research.json"
+          git push

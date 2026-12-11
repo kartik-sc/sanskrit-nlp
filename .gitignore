@@ -44,3 +44,7 @@ Thumbs.db
 
 # Browser-test artifacts
 /.playwright-mcp/
+
+# Vercel CLI link and pulled env
+.vercel
+.env*.local
