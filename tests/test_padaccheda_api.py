@@ -109,3 +109,37 @@ def test_lookup_labels_corpus_frequency(client):
 
 def test_lookup_unknown_word_is_empty_not_an_error(client):
     assert client.get("/lookup/कखग").json()["candidates"] == []
+
+
+def test_a_failing_model_returns_a_clear_500():
+    def broken(sources: list[str]) -> list[str]:
+        raise MemoryError
+
+    with TestClient(create_app(lambda: ({"byt5": broken}, None))) as c:
+        response = c.post("/split", json={"text": "धर्मक्षेत्रे"})
+    assert response.status_code == 500
+    assert response.json()["detail"] == "byt5 failed on this text (MemoryError)"
+
+
+def test_a_request_that_cannot_get_the_model_in_time_is_refused(monkeypatch):
+    import threading
+
+    from src.padaccheda import api
+
+    monkeypatch.setattr(api, "QUEUE_SECONDS", 0.1)
+    entered, release = threading.Event(), threading.Event()
+
+    def slow(sources: list[str]) -> list[str]:
+        entered.set()
+        release.wait(5)
+        return sources
+
+    with TestClient(create_app(lambda: ({"byt5": slow}, None))) as c:
+        first = threading.Thread(target=c.post, args=("/split",), kwargs={"json": {"text": "मा"}})
+        first.start()
+        entered.wait(5)
+        busy = c.post("/split", json={"text": "मा"})
+        release.set()
+        first.join()
+        assert busy.status_code == 503
+        assert c.post("/split", json={"text": "मा"}).status_code == 200

@@ -8,13 +8,20 @@ Environment (defaults are the repo paths):
     PADACCHEDA_RUNTIME  torch, or lite for the torch-free  (torch)
                         NumPy models used on Vercel
     PADACCHEDA_ENABLED  comma-separated model ids to load  (all the runtime has)
-    PADACCHEDA_ORIGINS  comma-separated CORS origins       (http://localhost:3000)
+    PADACCHEDA_ORIGINS  comma-separated CORS origins       (localhost:3000 and
+                                                            127.0.0.1:3000)
+    PADACCHEDA_MAX_TEXT longest accepted text, characters  (2000)
+    PADACCHEDA_QUEUE_SECONDS  how long a request waits for (60)
+                        the model before a 503
 
 /split runs one model (the best loaded one by default); /compare runs every
 loaded model on the same text.
 Inference is serialised with a lock: the models are not shared safely
 between threads and one request at a time is enough for a reading tool.
+A request that cannot get the lock in time is refused rather than queued
+without bound.
 """
+import logging
 import os
 import threading
 import time
@@ -49,7 +56,10 @@ RUNTIMES: dict[str, dict[str, tuple[str, str]]] = {
         "lstm-random": ("lstm-numpy", "lstm_random_50k.npz"),
     },
 }
-MAX_TEXT = 2000
+MAX_TEXT = int(os.environ.get("PADACCHEDA_MAX_TEXT", "2000"))
+QUEUE_SECONDS = float(os.environ.get("PADACCHEDA_QUEUE_SECONDS", "60"))
+LOCAL_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000"
+log = logging.getLogger(__name__)
 
 
 def iast(text: str) -> str:
@@ -152,7 +162,7 @@ def create_app(load: Loader = load_from_env) -> FastAPI:
         lexicons.clear()
 
     app = FastAPI(title="Vākya API", summary="Padaccheda: Sanskrit word segmentation", lifespan=lifespan)
-    origins = os.environ.get("PADACCHEDA_ORIGINS", "http://localhost:3000").split(",")
+    origins = os.environ.get("PADACCHEDA_ORIGINS", LOCAL_ORIGINS).split(",")
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"],
                        allow_headers=["Content-Type"])
 
@@ -162,8 +172,15 @@ def create_app(load: Loader = load_from_env) -> FastAPI:
         if system is None:
             raise HTTPException(503, f"model {model} is not loaded" if model else "no model is loaded")
         start = time.perf_counter()
-        with lock:
+        if not lock.acquire(timeout=QUEUE_SECONDS):
+            raise HTTPException(503, "the server is busy with another request; try again in a moment")
+        try:
             pieces = system.pieces(text)
+        except Exception as error:
+            log.exception("%s failed", model)
+            raise HTTPException(500, f"{model} failed on this text ({type(error).__name__})") from error
+        finally:
+            lock.release()
         latency = (time.perf_counter() - start) * 1000
         source, output = normalize_input(text), joined(pieces)
         return SplitResult(
