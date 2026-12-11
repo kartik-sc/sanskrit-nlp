@@ -1,0 +1,37 @@
+{
+  "system": "lstm",
+  "checkpoint": "models/padaccheda/lstm_phase1_50k_s1.pt",
+  "split": "test",
+  "all": {
+    "lines": 5000,
+    "exact_match": 0.4746,
+    "char_error_rate": 0.1245,
+    "words": {
+      "precision": 0.8092,
+      "recall": 0.8404,
+      "f1": 0.8245
+    },
+    "members": {
+      "precision": 0.8046,
+      "recall": 0.8499,
+      "f1": 0.8266
+    }
+  },
+  "changed": {
+    "lines": 4893,
+    "exact_match": 0.4713,
+    "char_error_rate": 0.1252,
+    "words": {
+      "precision": 0.8089,
+      "recall": 0.8398,
+      "f1": 0.8241
+    },
+    "members": {
+      "precision": 0.8049,
+      "recall": 0.8495,
+      "f1": 0.8266
+    }
+  },
+  "seconds": 4.1,
+  "ms_per_line": 0.82
+}

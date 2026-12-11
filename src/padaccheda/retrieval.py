@@ -111,7 +111,7 @@ def build(args) -> None:
     data = Path(args.data_dir)
     train = [l.split() for l in read_lines(data / "lm_train.txt")]
     model = FastText(train, vector_size=args.dim, window=5, min_count=args.min_count, sg=1,
-                     min_n=3, max_n=6, epochs=args.epochs, workers=args.workers, seed=args.seed)
+                     min_n=3, max_n=6, bucket=args.bucket, epochs=args.epochs, workers=args.workers, seed=args.seed)
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     model.wv.save(str(out / "fasttext.wordvectors"))
@@ -164,6 +164,7 @@ def main():
     ap.add_argument("--dim", type=int, default=100)
     ap.add_argument("--epochs", type=int, default=30, help="Phase I text is small (~0.7M tokens); 5 epochs under-trains")
     ap.add_argument("--min-count", type=int, default=3)
+    ap.add_argument("--bucket", type=int, default=300_000, help="n-gram hash buckets (gensim default 2M = 760 MB)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--top", type=int, default=5)
     ap.add_argument("--queries", type=int, default=1000)

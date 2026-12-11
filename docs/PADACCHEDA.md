@@ -165,23 +165,35 @@ Gold and predicted lines get the same normalisation (NFC, single spaces).
 
 ### 5.1 Main comparison (5,000 test lines from unseen works)
 
-| System | Train pairs | Exact | CER | Word F1 | Member F1 |
-|---|---:|---:|---:|---:|---:|
-| Identity | – | 0.021 | 0.170 | 0.406 | 0.353 |
-| LSTM, random init | 5k | 0.259 | 0.163 | 0.726 | 0.712 |
-| LSTM, Phase I init | 5k | 0.261 | 0.189 | 0.713 | 0.705 |
-| LSTM, random init | 50k | 0.464 | 0.126 | 0.820 | 0.819 |
-| LSTM, Phase I init | 50k | 0.511 | 0.104 | 0.844 | 0.845 |
-| ByT5-small | 50k | _pending_ | | | |
+| System | Parameters | Train pairs | Exact | CER | Word F1 | Member F1 | ms / line |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Identity | – | – | 0.021 | 0.170 | 0.406 | 0.353 | 0 |
+| LSTM, random init | 3.8M | 5k | 0.259 | 0.163 | 0.726 | 0.712 | 0.9 |
+| LSTM, Phase I init | 3.8M | 5k | 0.261 | 0.189 | 0.713 | 0.705 | 0.9 |
+| LSTM, random init | 3.8M | 50k | 0.464 | 0.126 | 0.820 | 0.819 | 0.9 |
+| LSTM, Phase I init | 3.8M | 50k | 0.511 | 0.104 | 0.844 | 0.845 | 0.9 |
+| **ByT5-small** | 300M | 50k | **0.533** | **0.052** | **0.877** | **0.880** | 42.9 |
 
-Source: `results/padaccheda/comparison_test.csv`.
+Seed 13, 5,000 test lines. Source: `results/padaccheda/comparison_test.csv`.
+Latency is greedy decoding in batches (64 lines for the LSTM, 32 for ByT5) on
+an idle RTX 4060. ByT5 trained for 93 minutes (3 epochs; best validation
+member F1 0.867); each LSTM trained in about 5 minutes (~18 s per epoch).
+
+ByT5 is the most accurate system: 4.2 member-F1 points above the seed
+average of the Phase I LSTM (0.838) and 3.5 above its best seed (0.845). It
+is about 80 times larger and 50 times slower per line. Both models were
+trained on the same 50,000 pairs; ByT5 starts from byte-level pretraining on
+general web text, so its advantage is not attributable to architecture
+alone.
 
 ### 5.2 Effect of Phase I pretraining
 
 With 50,000 training pairs, initialising the encoder from the Phase I
-language model raises member F1 by 2.6 points and exact match by 4.7
-points, and lowers the character error rate from 12.6% to 10.4%. With
-5,000 pairs it makes no difference (−0.7 F1).
+language model raises member F1 in every one of three seeds (section 5.4):
+by **1.8 points on average** (range +1.1 to +2.6). For seed 13 it also raises
+exact match from 46.4% to 51.1% and lowers the character error rate from
+12.6% to 10.4%. With 5,000 pairs it makes no measurable difference (−0.7 F1,
+one seed).
 
 The gain grows with line length (member F1, 50k models):
 
@@ -192,22 +204,51 @@ The gain grows with line length (member F1, 50k models):
 | 51–100 | 796 | 0.812 | 0.844 | +0.032 |
 | > 100 | 284 | 0.610 | 0.666 | +0.056 |
 
-This is one run per setting (seed 13); differences of about one point should
-not be read as significant.
+The table above is seed 13; the 5k rows and the length breakdown are single
+runs.
 
 ### 5.3 Errors
 
-* **Long lines.** All LSTMs lose accuracy sharply above 100 characters. On
-  3.5–5.8% of lines the output length is under half or over 1.5× the gold
-  length: the decoder loses its place, then stops early or produces text
-  that is not in the input. These lines dominate the character error rate,
-  which is why the 5k models barely beat the identity baseline on CER
-  despite a much higher F1.
-* **DCS orthography.** DCS writes a nasal before a consonant as anusvara
-  (`संजय`), while many printed texts use the class nasal (`सञ्जय`). The models
-  learn the DCS form, which counts as a change at the character level.
+* **Long lines (LSTM).** All LSTMs lose accuracy sharply above 100
+  characters. On 3.5–5.8% of lines the output length is under half or over
+  1.5× the gold length: the decoder loses its place, then stops early or
+  produces text that is not in the input. ByT5 holds up much better (member
+  F1 0.827 above 100 characters against 0.666 for the best LSTM) and has
+  such length failures on 2.0% of lines.
+* **What ByT5 gets wrong.** 2,333 of 5,000 lines are not an exact match. By
+  how the line differs from the gold: 660 have the same letters with word or
+  compound boundaries in different places; 754 have the same number of
+  words with different letters; 906 differ in both; 13 differ only by
+  nasal spelling (anusvara versus class nasal).
+* **Compound boundaries are partly convention.** DCS splits some compounds
+  and not others, and writes some first members in a form the model cannot
+  guess (`तद्-श्रोतारः` for `तच्छ्रोतारः`, where the model writes
+  `तत् श्रोतारः`). Many "errors" are therefore reasonable alternatives, so exact
+  match is a strict measure and word/member F1 is more informative.
 * **Annotation noise.** A small number of DCS analyses are inconsistent
   (e.g. `स्यान्नरकव्यथा` analysed as `स्यन् नरक-व्यथा`).
+* **Unseen text.** On the Gītā verses of the demo, the LSTM mis-splits some
+  forms (for example `संजयैः` for the vocative `संजय`); such cases are
+  visible in the app, which reports a word with no dictionary match as
+  "not in the dictionary".
+
+### 5.4 Seeds
+
+Each 50k LSTM setting was trained with three seeds (13, 1, 2); seed changes
+weight initialisation and batch order, the data stays fixed.
+
+| System | Seeds | Member F1 mean | Std | Min | Max |
+|---|---:|---:|---:|---:|---:|
+| LSTM, random init | 3 | 0.820 | 0.010 | 0.811 | 0.831 |
+| LSTM, Phase I init | 3 | 0.838 | 0.010 | 0.827 | 0.845 |
+| Phase I − random, paired by seed | 3 | **+0.018** | 0.008 | +0.011 | +0.026 |
+
+Source: `results/padaccheda/seeds_test.csv`. The seed-to-seed spread of one
+setting (std 0.010) is as large as the gap between settings, so a single run
+could not have shown the effect; the paired difference is positive in all
+three pairs. Three seeds is a small sample: this supports "Phase I
+pretraining helps at 50k pairs", not a precise effect size. ByT5 was trained
+once.
 
 ## 6. Dictionary lookup (`lexicon.py`)
 
@@ -240,7 +281,55 @@ only the Sanskrit runs (long runs are cut at spaces into chunks of at most
 buttons; selecting one shows its lemma candidates, how often each occurred
 in DCS, DCS meanings and Monier-Williams senses, or "not in the dictionary".
 
-## 8. Reproduce
+Screenshots (LSTM with Phase I initialisation, unseen Bhagavadgītā verse):
+
+![Split text and word buttons](img/app_2_split.png)
+![Lemma candidates for a selected word](img/app_3_lookup.png)
+![Monier-Williams senses expanded](img/app_4_monier_williams.png)
+![IAST input converted to Devanagari and split](img/app_5_iast_input.png)
+
+The second screenshot shows an error the app does not hide: the model wrote
+`संजयैः` for the vocative `संजय`.
+
+## 8. Related-passage search (`retrieval.py`)
+
+A bonus that reuses the Phase I text directly. FastText (skip-gram, 100
+dimensions, character n-grams 3–6, 300k hash buckets, 30 epochs) is trained on the Phase I
+training lines only; a passage is the IDF-weighted mean of its word vectors,
+and search ranks passages by cosine similarity. This is
+*embedding-based similarity*: passages that use similar words, not proven to
+mean the same thing.
+
+```bash
+python -m src.padaccheda.retrieval build
+python -m src.padaccheda.retrieval search "अहिंसा परमो धर्मः सत्यं वद"
+python -m src.padaccheda.retrieval evaluate
+```
+
+Word neighbours are sensible and mostly inflectional: `धर्मः` → `अधर्मः`,
+`धर्मतः`, `धर्मे`; `गच्छति` → `आगच्छति`, `नागच्छति`, `नोपगच्छति`.
+
+One thing is measured: whether a held-out passage can be found again from a
+random half of its words (1,000 queries over 110,469 indexed passages;
+FastText never saw the held-out passages).
+
+| Method | recall@1 | recall@5 | recall@10 | MRR |
+|---|---:|---:|---:|---:|
+| FastText, IDF-weighted mean | 0.781 | 0.886 | 0.909 | 0.827 |
+| TF-IDF word overlap (baseline) | 0.986 | 1.000 | 1.000 | 0.992 |
+
+Plain word overlap is better at this task, as expected, since the query
+words appear verbatim in the target. The test shows the embeddings are
+usable, not that they find related passages better than keyword search. No
+labelled "related passage" data exists, so that claim is not tested. In
+spot checks the results are mixed: a query on `सत्यं` / `धर्मः` returned
+passages about truth and dharma, while a query about the sun and darkness
+returned mostly unrelated lines. Training
+length mattered a great deal on this small corpus (~0.7M tokens): at 5
+epochs recall@1 was 0.12, at 30 it is 0.78 (300,000 n-gram hash buckets;
+the gensim default of 2M gave the same quality at six times the file size).
+
+## 9. Reproduce
 
 Python 3.13 and a CUDA GPU (developed on an 8 GB RTX 4060). Install PyTorch
 for your CUDA version first, then:
@@ -266,12 +355,17 @@ python -m src.padaccheda.train_lstm --init-lm models/padaccheda/lm.pt \
     --history results/metrics/padaccheda_lstm_phase1_50k_history.json
 # (--train-size 5000 and *_5k names for the small-data runs)
 python -m src.padaccheda.train_byt5 --out models/padaccheda/byt5
+# seeds 1 and 2 of the 50k LSTM runs: add --seed N and a _sN suffix to --out/--history,
+# and --name lstm_<init>_50k_sN when evaluating, e.g.
+python -m src.padaccheda.train_lstm --seed 1 --out models/padaccheda/lstm_random_50k_s1.pt     --history results/metrics/padaccheda_lstm_random_50k_s1_history.json
+python -m src.padaccheda.retrieval build          # FastText for section 8
 
 # evaluation, tables and plots
 python -m src.padaccheda.evaluate --system identity --name identity
 python -m src.padaccheda.evaluate --system lstm --checkpoint models/padaccheda/lstm_phase1_50k.pt --name lstm_phase1_50k
 python -m src.padaccheda.evaluate --system byt5 --checkpoint models/padaccheda/byt5 --name byt5
 python -m src.padaccheda.report
+python -m src.padaccheda.retrieval evaluate
 
 # demo
 python -m src.padaccheda.app --system byt5 --checkpoint models/padaccheda/byt5
@@ -279,12 +373,15 @@ python -m src.padaccheda.app --system byt5 --checkpoint models/padaccheda/byt5
 pytest tests -q
 ```
 
-## 9. Limitations
+## 10. Limitations
 
 * Results are on DCS text. DCS lines are short (mean 49 characters in test),
   cleanly edited and in DCS orthography; OCR-noisy Phase I text is harder and
   has not been scored, because there is no gold segmentation for it.
-* One training run per setting; no confidence intervals.
+* Three seeds for the 50k LSTM runs, one for everything else (ByT5, the 5k
+  runs); no confidence intervals.
+* The ByT5-versus-LSTM comparison mixes architecture with pretraining: ByT5
+  arrives pretrained on web text, the LSTM only has the Phase I text.
 * The models see one line at a time. Sandhi across line boundaries, and
   meaning, are not modelled.
 * Lemma candidates come from DCS training annotations and are ranked by
@@ -293,7 +390,7 @@ pytest tests -q
   deployment that shows its senses are for non-commercial use with
   attribution.
 
-## 10. References
+## 11. References
 
 * O. Hellwig. *The Digital Corpus of Sanskrit (DCS)*, 2010–2024.
 * O. Hellwig, S. Nehrdich. Sanskrit Word Segmentation Using Character-level
