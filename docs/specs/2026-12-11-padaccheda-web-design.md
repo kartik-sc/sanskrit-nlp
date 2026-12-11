@@ -135,24 +135,40 @@ Nothing in the frontend hardcodes a result.
 
 ## Frontend (`web/`)
 
-Next.js (App Router) + TypeScript, Tailwind, shadcn/ui (Radix), Recharts via
-the shadcn chart component, Motion for the split and sandhi animations, and
-next-themes for light and dark mode.
+Next.js (App Router) + TypeScript, Tailwind, Recharts via the shadcn chart and
+table components, Motion for the cut animation, and next-themes for light and
+dark mode. Controls are plain buttons and radio groups, not component-library
+widgets.
 
-Brand: **Vākya** (वाक्य) with “Padaccheda · Sanskrit word segmentation” as the
-subtitle. Palette: ivory `#FAF8F3`, terracotta `#923F28`, ink `#352A23`, gold
-`#B99557`, sage `#52796F`. Fonts: Instrument Serif (display), Noto Serif
-Devanagari (Sanskrit), Geist (interface).
+Brand: **Vākya** (वाक्य) with “Padaccheda / Sanskrit word segmentation” as the
+subtitle. Direction: a rubricated instrument. Ink `#17130F` on paper `#F3EFE6`
+(dark: `#ECE6D9` on `#13110E`) and one accent, vermilion `#C4341B` (dark
+`#FF6B4F`), used only for restored characters, the selection and the best
+result. Fonts: Tiro Devanagari Sanskrit (Sanskrit and wordmark), Schibsted
+Grotesk (interface), IBM Plex Mono (labels, figures). Hairline rules on a grid;
+no cards, shadows, gradients or icons.
+
+Signature effect: a result is cut open. A red hairline crosses the output
+(clip-path reveal), the words spring apart from their fused positions, and
+the restored characters, found by mapping the alignment onto the words
+(`web/src/lib/annotate.ts`), settle into red. Reduced motion shows the
+result at once.
 
 ## Deployment
 
 | component          | target                                                   |
 |--------------------|----------------------------------------------------------|
 | Next.js frontend   | Vercel project `vakya`, root directory `web/`            |
-| FastAPI inference  | local for now; hosted option chosen after a CPU benchmark |
+| FastAPI inference  | Vercel project `vakya-api` (Python function), CLI deploy of `deploy/api/` |
 | Research updates   | GitHub Action `research-export` → commit → Vercel deploy |
 
 - A root `.vercelignore` uploads only `web/` from CLI deploys.
+- The hosted API runs `PADACCHEDA_RUNTIME=lite`: NumPy reimplementations of the
+  models (`lstm_numpy.py`, `byt5_numpy.py`), no torch. Vercel caps a Python
+  function's own files at 225 MB, so it serves the two LSTMs and the lexicon;
+  the 304 MB int8 ByT5 runs on any host with room for it.
+  `deploy/api/stage.py` stages code, lexicon and weights, which are DVC-tracked
+  and so cannot be built from git.
 - `NEXT_PUBLIC_API_URL` points the Reader at the API (default
   `http://127.0.0.1:8000`); the API must list the site in `PADACCHEDA_ORIGINS`.
 - `lexicon.sqlite` contains Monier-Williams data (CC BY-NC-SA 3.0); any hosted

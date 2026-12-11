@@ -299,8 +299,9 @@ The second screenshot shows an error the app does not hide: the model wrote
 design and the frozen API contract are in
 [specs/2026-12-11-padaccheda-web-design.md](specs/2026-12-11-padaccheda-web-design.md).
 
-- **Reader** (`/`). Reader mode runs one model (ByT5 by default, the best on
-  validation); Compare mode runs all three. Words and compound members are
+- **Reader** (`/`). Reader mode runs one model (the best one the server has
+  loaded: ByT5 locally, the Phase I LSTM on Vercel); Compare mode runs every
+  loaded model. Words and compound members are
   buttons; the right-hand panel shows lemma candidates with their DCS
   frequency, DCS glosses and Monier-Williams senses. Output can be shown in
   Devanagari or IAST.
@@ -314,9 +315,9 @@ design and the frozen API contract are in
   analysis. Every number comes from `web/src/data/research.json`, which
   `python -m src.padaccheda.export_web` builds from the committed results.
 
-![Reader: split verse and a compound member looked up](img/web_reader.png)
+![Reader: Gītā 2.47 split by the Phase I LSTM, a compound member looked up](img/web_reader.png)
 ![Sandhi view of the same verse](img/web_sandhi.png)
-![Three models on a held-out line: dashed words are not produced by every model](img/web_compare.png)
+![Compare mode: the two deployed LSTMs agree on this verse](img/web_compare.png)
 ![Research Lab: evaluation](img/web_research_evaluation.png)
 
 The error analysis (`analysis.py`) puts every wrong test line in one class.
@@ -328,6 +329,66 @@ leaves a word of the source unanalysed.
 Single verses take about 2–4 s with ByT5 and 0.1–0.3 s with the LSTMs on the
 development GPU: generation is byte by byte and not batched here, unlike the
 42.9 ms/line measured over batches of test lines.
+
+The interface is ink on paper with one colour, vermilion, used only for what
+the model restored, the current selection and the best result. A result is
+revealed by a red hairline crossing it; the words then spring apart from
+where they were fused, and the characters the model restored settle into
+red. Tiro Devanagari Sanskrit sets the Sanskrit; there are no cards, icons or
+gradients.
+
+### 7.2 Deployment (`lstm_numpy.py`, `byt5_numpy.py`, `deploy/api/`)
+
+Both halves run on Vercel's free tier. The frontend (`web/`) is the Vercel
+project `vakya`, built from the repository on every push. The API is a
+separate project, `vakya-api`, a Python function deployed from the CLI.
+
+PyTorch does not fit in a Python function (the bundle limit is 500 MB
+unzipped), and nothing in serving needs it: the splitters are small fixed
+networks. `lstm_numpy.py` reruns the LSTM's greedy decoder in NumPy on
+weights exported to `.npz` (15 MB each). Against PyTorch on the first 500
+test lines it gives identical output on 100% (Phase I init) and 99.8%
+(random init) of lines; the one difference is a near-tie at a compound
+boundary. Decoding takes ~40 ms per line on one CPU core.
+
+The API reads `PADACCHEDA_RUNTIME=lite` and loads the NumPy models;
+nothing on that path imports torch (a test checks this). The lexicon and
+weights are DVC-tracked, not in git, so Vercel cannot build the API from the
+repository; `deploy/api/stage.py` copies the modules the API imports, the
+vocabulary, the lexicon and the `.npz` weights into `deploy/api/`, and the
+CLI uploads that directory:
+
+```bash
+python -m src.padaccheda.lstm_numpy models/padaccheda/lstm_phase1_50k.pt --check 500
+python -m src.padaccheda.lstm_numpy models/padaccheda/lstm_random_50k.pt --check 500
+python deploy/api/stage.py
+cd deploy/api && vercel deploy --prod
+```
+
+`/health` reports which models a deployment has loaded, and the Reader only
+offers those.
+
+ByT5 has a NumPy port too (`byt5_numpy.py`): the T5 encoder and a greedy
+decoder with a key/value cache, on weights stored as int8 with one scale per
+output row and widened to float32 at load. Quantisation costs nothing
+measurable on the 5,000 test lines:
+
+| ByT5-small | Member F1 | Word F1 | Exact | CER |
+|---|---|---|---|---|
+| PyTorch, float32 | 0.8803 | 0.8773 | 53.4% | 5.2% |
+| int8 weights | 0.8805 | 0.8774 | 53.3% | 5.1% |
+
+The two give the same output on 99.0% of lines. The int8 export is 304 MB,
+written as shards under Vercel's 100 MB upload limit, but Vercel caps a
+Python function's own files at 225 MB (dependencies are counted apart), so
+ByT5 does not fit on the free tier. The Vercel entry point therefore enables
+only the LSTMs (`PADACCHEDA_ENABLED`); any host with room for the shards can
+serve ByT5 without torch through the same `lite` runtime:
+
+```bash
+python -m src.padaccheda.byt5_numpy models/padaccheda/byt5 --check 5000 --parity 3
+PADACCHEDA_RUNTIME=lite uvicorn src.padaccheda.api:app
+```
 
 ## 8. Related-passage search (`retrieval.py`)
 
