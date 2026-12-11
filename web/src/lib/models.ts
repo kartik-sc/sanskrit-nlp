@@ -9,7 +9,8 @@ export type ModelInfo = {
   color: string;
 };
 
-// Ordered by validation member F1, best first; the first is the Reader default.
+// Ordered by member F1, best first (validation and test agree). The order is
+// not the Reader default: see DEFAULT_MODEL.
 export const MODELS: readonly ModelInfo[] = [
   {
     id: "byt5",
@@ -37,7 +38,10 @@ export const MODELS: readonly ModelInfo[] = [
   },
 ];
 
-export const DEFAULT_MODEL: ModelId = MODELS[0].id;
+// Shown until /health answers; then the server's default_model decides: the
+// most accurate model it has loaded (ByT5 on a local server), or online the
+// Phase I LSTM, because the hosted ByT5 is the slow, rate-limited exception.
+export const DEFAULT_MODEL: ModelId = "lstm-phase1";
 
 export function modelInfo(id: string): ModelInfo | undefined {
   return MODELS.find((m) => m.id === id);

@@ -49,6 +49,12 @@ export function CompareView({ result, script, selected, onSelect }: Props) {
             </li>
           );
         })}
+        {result.failures?.map((f) => (
+          <li key={f.model} className="grid gap-2 border-b border-border py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
+            <p className="label text-foreground">{modelInfo(f.model)?.short ?? f.model}</p>
+            <p className="text-sm text-destructive">{f.message}</p>
+          </li>
+        ))}
       </ol>
     </div>
   );

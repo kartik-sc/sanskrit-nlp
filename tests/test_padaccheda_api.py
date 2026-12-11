@@ -1,8 +1,12 @@
 """Tests for the alignment and the HTTP API, with stub splitters (no weights)."""
+import time
+from types import SimpleNamespace
+
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from src.padaccheda.api import create_app
+from src.padaccheda.api import RateLimiter, create_app
 from src.padaccheda.lexicon import Lexicon, build
 from src.padaccheda.sandhi import align, graphemes
 
@@ -109,3 +113,64 @@ def test_lookup_labels_corpus_frequency(client):
 
 def test_lookup_unknown_word_is_empty_not_an_error(client):
     assert client.get("/lookup/कखग").json()["candidates"] == []
+
+
+def test_a_failing_model_returns_a_clear_500():
+    def broken(sources: list[str]) -> list[str]:
+        raise MemoryError
+
+    with TestClient(create_app(lambda: ({"byt5": broken}, None))) as c:
+        response = c.post("/split", json={"text": "धर्मक्षेत्रे"})
+    assert response.status_code == 500
+    assert response.json()["detail"] == "byt5 failed on this text (MemoryError)"
+
+
+def test_a_request_that_cannot_get_the_model_in_time_is_refused(monkeypatch):
+    import threading
+
+    from src.padaccheda import api
+
+    monkeypatch.setattr(api, "QUEUE_SECONDS", 0.1)
+    entered, release = threading.Event(), threading.Event()
+
+    def slow(sources: list[str]) -> list[str]:
+        entered.set()
+        release.wait(5)
+        return sources
+
+    with TestClient(create_app(lambda: ({"byt5": slow}, None))) as c:
+        first = threading.Thread(target=c.post, args=("/split",), kwargs={"json": {"text": "मा"}})
+        first.start()
+        entered.wait(5)
+        busy = c.post("/split", json={"text": "मा"})
+        release.set()
+        first.join()
+        assert busy.status_code == 503
+        assert c.post("/split", json={"text": "मा"}).status_code == 200
+
+
+def test_rate_limit_refuses_a_busy_client_with_retry_after(monkeypatch):
+    from src.padaccheda import api
+
+    monkeypatch.setattr(api, "RATE_LIMIT", 2)
+    with TestClient(create_app(lambda: ({"byt5": stub}, None))) as c:
+        codes = [c.post("/split", json={"text": "मा"}).status_code for _ in range(2)]
+        refused = c.post("/compare", json={"text": "मा"})
+        other = c.post("/split", json={"text": "मा"}, headers={"x-forwarded-for": "203.0.113.7"})
+        health = c.get("/health")
+    assert codes == [200, 200]
+    assert refused.status_code == 429
+    assert int(refused.headers["retry-after"]) > 0
+    assert refused.json()["detail"].startswith("too many requests")
+    assert other.status_code == 200
+    assert health.status_code == 200
+
+
+def test_rate_limit_window_slides():
+    request = SimpleNamespace(headers={}, client=SimpleNamespace(host="198.51.100.1"))
+    limiter = RateLimiter(1, window=0.05)
+    limiter(request)
+    with pytest.raises(HTTPException):
+        limiter(request)
+    time.sleep(0.06)
+    limiter(request)

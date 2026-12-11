@@ -61,7 +61,10 @@ member-level metric treat compounds.
 ### API (`src/padaccheda/api.py`) — frozen contract
 
 Models load once at startup. Order is by validation member F1, best first; the
-first loaded model is the default.
+first loaded model is the server's `default_model`. Online, the site keeps the
+LSTM API's default (the Phase I LSTM) even when the ByT5 server answers:
+ByT5 is the most accurate model but too costly on the shared CPU to start
+with (see PADACCHEDA.md, section 5.5).
 
 | id            | checkpoint (under `PADACCHEDA_MODELS`) |
 |---------------|----------------------------------------|
@@ -70,7 +73,9 @@ first loaded model is the default.
 | `lstm-random` | `lstm_random_50k.pt`                   |
 
 Environment: `PADACCHEDA_MODELS`, `PADACCHEDA_DATA`, `PADACCHEDA_ENABLED`
-(comma-separated ids), `PADACCHEDA_ORIGINS` (CORS).
+(comma-separated ids), `PADACCHEDA_ORIGINS` (CORS), `PADACCHEDA_RUNTIME`
+(`torch` or `lite`), `PADACCHEDA_MAX_TEXT`, `PADACCHEDA_QUEUE_SECONDS` and
+`PADACCHEDA_RATE_LIMIT` (see the module docstring).
 
 **Reader mode** runs one model; **Compare mode** runs all loaded models.
 
@@ -110,7 +115,9 @@ that way.
 The Reader reads it to enable models and to show an offline state.
 
 Errors: `422` for invalid input (empty, too long, unknown model id); `503` when
-the requested model is not loaded. An unknown word is `200` with no candidates.
+the requested model is not loaded or the server stays busy past the queue
+timeout; `429` with `Retry-After` when a client exceeds the per-minute rate
+limit; `500` naming the model when inference fails. An unknown word is `200` with no candidates.
 
 ## Research data
 
@@ -164,10 +171,11 @@ result at once.
 
 - A root `.vercelignore` uploads only `web/` from CLI deploys.
 - The hosted API runs `PADACCHEDA_RUNTIME=lite`: NumPy reimplementations of the
-  models (`lstm_numpy.py`, `byt5_numpy.py`), no torch. Vercel caps a Python
-  function's own files at 225 MB, so it serves the two LSTMs and the lexicon;
-  the 304 MB int8 ByT5 runs on any host with room for it.
-  `deploy/api/stage.py` stages code, lexicon and weights, which are DVC-tracked
+  models (`lstm_numpy.py`, `byt5_numpy.py`), no torch. `vakya-api` serves the
+  two LSTMs and the lexicon; the 304 MB int8 ByT5 is a separate project,
+  `vakya-byt5` (large functions, loaded on first use), which the site calls
+  when `NEXT_PUBLIC_BYT5_API_URL` is set.
+  `deploy/stage.py` stages code, lexicon and weights, which are DVC-tracked
   and so cannot be built from git.
 - `NEXT_PUBLIC_API_URL` points the Reader at the API (default
   `http://127.0.0.1:8000`); the API must list the site in `PADACCHEDA_ORIGINS`.

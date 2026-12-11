@@ -251,6 +251,23 @@ three pairs. Three seeds is a small sample: this supports "Phase I
 pretraining helps at 50k pairs", not a precise effect size. ByT5 was trained
 once.
 
+### 5.5 Which model to use
+
+The three models answer three different questions:
+
+| Question | Model | Basis |
+|---|---|---|
+| Best predictive performance | ByT5-small | Highest test member F1 (0.880), word F1 (0.877) and exact match (53.3%), lowest CER (5.2%) |
+| Best lightweight model | LSTM, Phase I init | 0.845 against 0.819 from scratch; higher in all three seeds (mean 0.838 against 0.820) |
+| Recommended online | LSTM, Phase I init | 0.03–0.14 s per verse on the hosted CPU, against 7.5–8.4 s and 1.25 GB of memory for ByT5 (section 7.2) |
+
+ByT5 is not the online default for reasons of cost, not accuracy: it is the
+better splitter on every metric, by 3.5 member-F1 points. The site runs on a
+free plan with one shared vCPU and 4 hours of CPU a month, which covers about
+1,900 ByT5 verses, so it starts with the Phase I LSTM and offers ByT5 one
+click away and in every comparison. On a local machine (section 7.3) the API
+defaults to the most accurate model it has loaded, which is ByT5.
+
 ## 6. Dictionary lookup (`lexicon.py`)
 
 One SQLite file (`data/padaccheda/lexicon.sqlite`) holds:
@@ -299,8 +316,9 @@ The second screenshot shows an error the app does not hide: the model wrote
 design and the frozen API contract are in
 [specs/2026-12-11-padaccheda-web-design.md](specs/2026-12-11-padaccheda-web-design.md).
 
-- **Reader** (`/`). Reader mode runs one model (the best one the server has
-  loaded: ByT5 locally, the Phase I LSTM on Vercel); Compare mode runs every
+- **Reader** (`/`). Reader mode runs one model, chosen in a switch that
+  starts on the server's default (ByT5 locally, the Phase I LSTM online; see
+  section 5.5) and says what each model is for; Compare mode runs every
   loaded model. Words and compound members are
   buttons; the right-hand panel shows lemma candidates with their DCS
   frequency, DCS glosses and Monier-Williams senses. Output can be shown in
@@ -337,58 +355,129 @@ where they were fused, and the characters the model restored settle into
 red. Tiro Devanagari Sanskrit sets the Sanskrit; there are no cards, icons or
 gradients.
 
-### 7.2 Deployment (`lstm_numpy.py`, `byt5_numpy.py`, `deploy/api/`)
+### 7.2 Deployment (`lstm_numpy.py`, `byt5_numpy.py`, `deploy/`)
 
-Both halves run on Vercel's free tier. The frontend (`web/`) is the Vercel
-project `vakya`, built from the repository on every push. The API is a
-separate project, `vakya-api`, a Python function deployed from the CLI.
+Everything runs on Vercel's free (Hobby) plan, in three projects:
 
-PyTorch does not fit in a Python function (the bundle limit is 500 MB
-unzipped), and nothing in serving needs it: the splitters are small fixed
-networks. `lstm_numpy.py` reruns the LSTM's greedy decoder in NumPy on
-weights exported to `.npz` (15 MB each). Against PyTorch on the first 500
-test lines it gives identical output on 100% (Phase I init) and 99.8%
-(random init) of lines; the one difference is a near-tie at a compound
-boundary. Decoding takes ~40 ms per line on one CPU core.
+| Project | What | Size |
+|---|---|---|
+| `vakya` | The Next.js site (`web/`), built from the repository | static |
+| `vakya-api` | LSTMs and the dictionary (`deploy/api`), Python function | 105 MB |
+| `vakya-byt5` | ByT5 alone (`deploy/byt5`), Python function | 304 MB |
 
-The API reads `PADACCHEDA_RUNTIME=lite` and loads the NumPy models;
-nothing on that path imports torch (a test checks this). The lexicon and
-weights are DVC-tracked, not in git, so Vercel cannot build the API from the
-repository; `deploy/api/stage.py` copies the modules the API imports, the
-vocabulary, the lexicon and the `.npz` weights into `deploy/api/`, and the
-CLI uploads that directory:
+PyTorch does not fit in a Python function, and nothing in serving needs it:
+both splitters are reimplemented in NumPy and the API loads them with
+`PADACCHEDA_RUNTIME=lite`. Nothing on that path imports torch (a test checks
+this).
+
+* **LSTM** (`lstm_numpy.py`): the greedy decoder on weights exported to
+  `.npz` (15 MB each). Against PyTorch on the first 500 test lines it gives
+  identical output on 100% (Phase I init) and 99.8% (random init) of lines;
+  the one difference is a near-tie at a compound boundary.
+* **ByT5** (`byt5_numpy.py`): the T5 encoder and a greedy decoder with a
+  key/value cache, on weights stored as int8 with one scale per output row
+  and widened to float32 at load. Quantisation costs nothing measurable.
+  In one paired run on the 5,000 test lines (`byt5_numpy --check`, GPU,
+  batches of 16), the model was scored as trained and again with every
+  matrix rounded exactly as exported:
+
+  | ByT5-small, 5,000 test lines | Member F1 | Word F1 | Exact | CER |
+  |---|---|---|---|---|
+  | Weights as trained | 0.8803 | 0.8773 | 53.4% | 5.2% |
+  | int8 weights | 0.8805 | 0.8774 | 53.3% | 5.1% |
+
+  The two give the same output on 99.0% of lines, and the NumPy model
+  reproduces the int8 PyTorch model token for token on 200 of 200 test lines.
+  The first row differs from section 5.1 (0.8802) in the fourth decimal only
+  because section 5.1 decodes in batches of 32: padding changes bf16
+  rounding.
+
+ByT5 is its own project for two reasons. Its 304 MB of weights exceed the
+standard 225 MB for a function's own files, so it relies on Vercel's large
+functions (beta, enabled by `"fluid": true` in `deploy/byt5/vercel.json`).
+And it takes seconds per verse and 1.2 GB of memory, which must never slow
+down or crowd out the LSTMs. The site sends ByT5 requests there when
+`NEXT_PUBLIC_BYT5_API_URL` is set, and merges the two servers in `/health`
+and Compare.
+
+Measured on Vercel (1 vCPU, 2 GB, region `bom1`), Gītā verses of 81–88
+characters:
+
+| | ByT5 (`vakya-byt5`) | LSTM (`vakya-api`) |
+|---|---:|---:|
+| Weights on disk | 304 MB (int8) | 15 MB each |
+| Model load, first request | 0.9–1.0 s | at start-up |
+| Peak memory of an instance | 1,251 MB of 2,048 | – |
+| One verse, warm | 7.5–8.4 s | 0.03–0.14 s |
+| Short line (37 characters) | 4.2 s | – |
+
+The model loads on the first `/split`, so `/health` answers at once; a warm
+instance keeps it. Requests are bounded:
+
+* at most 600 characters (`PADACCHEDA_MAX_TEXT`), about 30 s of work;
+* one inference at a time per instance; a request that cannot start
+  within 20 s gets a 503 (`PADACCHEDA_QUEUE_SECONDS`);
+* a function timeout of 90 s; a failed inference returns a 500 that names
+  the model, and the site shows it in that model's row;
+* each visitor may make 6 ByT5 requests a minute, and 30 to the LSTM API
+  (`PADACCHEDA_RATE_LIMIT`), so one person cannot use up the month's CPU;
+  a request over the limit gets a 429 with `Retry-After`, and the site shows
+  how long to wait. Counts are kept per warm instance, so this is a guard,
+  not an exact global quota.
+
+**Cost.** The Hobby plan includes 4 hours of active CPU a month for the
+whole account. At about 7.5 s per verse, ByT5 can serve roughly 1,900
+verses a month; the LSTMs cost almost nothing. If the allowance runs out,
+Vercel pauses the account's functions, the LSTM API included, until the
+next period, so heavy public use of ByT5 needs watching.
+
+**Float32 matters.** An early version computed `gelu` with a NumPy float64
+constant, which silently promoted every activation to float64; NumPy then
+converted each float32 weight matrix on every product, and a verse took
+40 s on one thread. With a Python float constant it takes 4 s on the same
+laptop core (a test now checks the dtype).
+
+The lexicon and weights are DVC-tracked, not in git, so Vercel cannot build
+the API projects from the repository; `deploy/stage.py` copies the modules
+each one imports, and its data and weights, into its directory, and the CLI
+uploads that:
 
 ```bash
 python -m src.padaccheda.lstm_numpy models/padaccheda/lstm_phase1_50k.pt --check 500
 python -m src.padaccheda.lstm_numpy models/padaccheda/lstm_random_50k.pt --check 500
-python deploy/api/stage.py
-cd deploy/api && vercel deploy --prod
+python -m src.padaccheda.byt5_numpy models/padaccheda/byt5 --check 5000 --parity 200
+python deploy/stage.py api  && (cd deploy/api  && vercel deploy --prod)
+python deploy/stage.py byt5 && (cd deploy/byt5 && vercel deploy --prod)
 ```
 
-`/health` reports which models a deployment has loaded, and the Reader only
+`/health` reports which models a server has loaded, and the Reader only
 offers those.
 
-ByT5 has a NumPy port too (`byt5_numpy.py`): the T5 encoder and a greedy
-decoder with a key/value cache, on weights stored as int8 with one scale per
-output row and widened to float32 at load. Quantisation costs nothing
-measurable on the 5,000 test lines:
+### 7.3 Offline mode (`start-local.ps1`)
 
-| ByT5-small | Member F1 | Word F1 | Exact | CER |
-|---|---|---|---|---|
-| PyTorch, float32 | 0.8803 | 0.8773 | 53.4% | 5.2% |
-| int8 weights | 0.8805 | 0.8774 | 53.3% | 5.1% |
+The whole application also runs on one machine with no internet:
 
-The two give the same output on 99.0% of lines. The int8 export is 304 MB,
-written as shards under Vercel's 100 MB upload limit, but Vercel caps a
-Python function's own files at 225 MB (dependencies are counted apart), so
-ByT5 does not fit on the free tier. The Vercel entry point therefore enables
-only the LSTMs (`PADACCHEDA_ENABLED`); any host with room for the shards can
-serve ByT5 without torch through the same `lite` runtime:
-
-```bash
-python -m src.padaccheda.byt5_numpy models/padaccheda/byt5 --check 5000 --parity 3
-PADACCHEDA_RUNTIME=lite uvicorn src.padaccheda.api:app
+```powershell
+.\start-local.ps1        # Ctrl+C stops it
 ```
+
+The script checks that the checkpoints and dictionary are present, then:
+
+* starts the PyTorch API with all three models from their local
+  checkpoints, on the GPU when CUDA is available and otherwise the CPU,
+  with the Hugging Face libraries forced offline;
+* builds the site once for that local API (again only when the address
+  changes) and serves it with `next start`;
+* opens the browser.
+
+The fonts are bundled in `web/src/app/fonts`, the research figures come
+from `research.json` and the charts render locally, so neither the build
+nor a visit fetches anything from the internet. This was tested by
+blocking every non-local connection in both Python and Node while building
+and using the app (split, sandhi view, compare, lookup, research page):
+no connection was attempted and every browser request went to
+`127.0.0.1`. The first setup (`pip install`, `dvc pull`, `npm ci`) does
+need the internet.
 
 ## 8. Related-passage search (`retrieval.py`)
 

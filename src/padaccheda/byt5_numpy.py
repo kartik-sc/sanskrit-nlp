@@ -15,6 +15,7 @@ shards under 90 MB (Vercel uploads no file over 100 MB).
 """
 import argparse
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -28,8 +29,12 @@ def _rms_norm(x: np.ndarray, weight: np.ndarray, eps: float) -> np.ndarray:
     return weight * (x / np.sqrt(np.mean(x * x, axis=-1, keepdims=True) + eps))
 
 
+_GELU_SCALE = math.sqrt(2.0 / math.pi)  # a Python float: a NumPy float64 here would promote
+                                          # every activation, and so every matmul, to float64
+
+
 def _gelu(x: np.ndarray) -> np.ndarray:  # transformers' gelu_new (tanh approximation)
-    return 0.5 * x * (1.0 + np.tanh(np.sqrt(2.0 / np.pi) * (x + 0.044715 * x ** 3)))
+    return 0.5 * x * (1.0 + np.tanh(_GELU_SCALE * (x + 0.044715 * x ** 3)))
 
 
 def _softmax(x: np.ndarray) -> np.ndarray:

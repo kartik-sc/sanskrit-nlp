@@ -10,8 +10,9 @@ import { SegmentedText, type Script } from "@/components/reader/segmented-text";
 import { TextSwitch } from "@/components/reader/text-switch";
 import { useHealth, type HealthState } from "@/hooks/use-health";
 import { annotate, type Member } from "@/lib/annotate";
-import { api, ApiError, MAX_TEXT, type CompareResult, type ModelId, type SplitResult } from "@/lib/api";
+import { api, ApiError, isRemoteByt5, MAX_TEXT, type CompareResult, type ModelId, type SplitResult } from "@/lib/api";
 import { DEFAULT_MODEL, MODELS, modelInfo } from "@/lib/models";
+import type { ModelRole } from "@/lib/research";
 import { cn } from "@/lib/utils";
 
 // Bhagavadgītā verses: the Gītā is not in DCS, so no model saw them in training.
@@ -30,11 +31,11 @@ type Outcome =
   | { status: "read"; result: SplitResult }
   | { status: "compare"; result: CompareResult };
 
-export function Reader() {
+export function Reader({ roles }: { roles: Record<ModelId, ModelRole> }) {
   const { state: health, retry } = useHealth();
   const [text, setText] = useState<string>(EXAMPLES[0].text);
   const [mode, setMode] = useState<Mode>("read");
-  const [model, setModel] = useState<ModelId>(DEFAULT_MODEL);
+  const [model, setModel] = useState<ModelId | null>(null); // null: the server's default
   const [view, setView] = useState<View>("words");
   const [script, setScript] = useState<Script>("deva");
   const [outcome, setOutcome] = useState<Outcome>({ status: "idle" });
@@ -44,7 +45,9 @@ export function Reader() {
   const dictionary = useRef<HTMLDivElement>(null);
 
   const loaded = health.status === "online" ? health.health.models : [];
-  const activeModel = loaded.length && !loaded.includes(model) ? loaded[0] : model;
+  const preferred = model ?? (health.status === "online" ? health.health.default_model : null) ?? DEFAULT_MODEL;
+  const activeModel = loaded.length && !loaded.includes(preferred) ? loaded[0] : preferred;
+  const waitsOnByt5 = isRemoteByt5 && (mode === "compare" || activeModel === "byt5");
   const trimmed = text.trim();
   const canRun = trimmed.length > 0 && trimmed.length <= MAX_TEXT && loaded.length > 0;
   const loading = outcome.status === "loading";
@@ -185,6 +188,11 @@ export function Reader() {
             </button>
           </div>
         </div>
+        {mode === "read" && (
+          <p className="mt-3 max-w-prose text-xs leading-relaxed text-muted-foreground">
+            <span className="text-foreground">{roles[activeModel].role}.</span> {roles[activeModel].basis}
+          </p>
+        )}
 
         <div className="mt-12 flex flex-wrap items-baseline justify-between gap-3 border-b border-border pb-2">
           <p className="label">{mode === "read" ? "Output" : "Comparison"}</p>
@@ -219,6 +227,12 @@ export function Reader() {
             </p>
           )}
           {loading && <p className="label animate-pulse">Cutting the line</p>}
+          {loading && waitsOnByt5 && (
+            <p className="mt-2 max-w-prose text-sm text-muted-foreground">
+              ByT5 runs on a shared CPU and takes a few seconds per verse. After a quiet spell its first request also loads
+              the model, which can take up to a minute.
+            </p>
+          )}
           {outcome.status === "error" && <p className="text-sm text-destructive">{outcome.message}</p>}
           {outcome.status === "read" && (
             <Cut key={runs}>

@@ -1,6 +1,7 @@
 // Typed view of src/data/research.json, written by `python -m src.padaccheda.export_web`.
 // The assignment below makes TypeScript check the file against these types,
 // so a change in the export shows up as a build error, not a blank chart.
+import type { ModelId } from "@/lib/api";
 import raw from "@/data/research.json";
 
 type Settings = Partial<Record<"train_size" | "emb_dim" | "hidden" | "batch_size" | "grad_accum" | "lr" | "epochs" | "warmup_steps" | "patience" | "seed", number>> & {
@@ -156,3 +157,44 @@ export const f3 = (x: number) => x.toFixed(3);
 export const int = (x: number) => x.toLocaleString("en-US");
 export const compact = (x: number) =>
   new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(x);
+
+// Measured on the deployed Vercel functions (1 vCPU, 2 GB), Gita verses of
+// 81-88 characters; see docs/PADACCHEDA.md, section 7.2. Not in research.json
+// because they come from the hosting, not from the evaluation.
+export const HOSTED = {
+  byt5SecondsPerVerse: "7.5–8.4",
+  lstmSecondsPerVerse: "0.03–0.14",
+  byt5PeakMemoryMb: 1251,
+  cpuHoursPerMonth: 4,
+} as const;
+
+export type ModelRole = { role: string; basis: string };
+
+/**
+ * What each model is for, from the test results and the hosting costs.
+ * The Reader and the Research Lab both show these, so they cannot disagree.
+ */
+export function modelRoles(): Record<ModelId, ModelRole> {
+  const byt5 = row("byt5");
+  const phase1 = row("lstm-phase1");
+  const random = row("lstm-random");
+  const mean = (system: string) => research.evaluation.seeds.find((s) => s.system === system)?.member_f1_mean ?? 0;
+  return {
+    byt5: {
+      role: "Best predictive performance",
+      basis:
+        `Highest held-out member F1 (${f3(byt5.member_f1)}) and lowest character error rate (${pct(byt5.char_error_rate)}). ` +
+        `On the hosted CPU a verse takes ${HOSTED.byt5SecondsPerVerse} s, so the site starts with the Phase I LSTM; with a local GPU ByT5 is the default.`,
+    },
+    "lstm-phase1": {
+      role: "Recommended online · best lightweight",
+      basis:
+        `Member F1 ${f3(phase1.member_f1)}, the best LSTM (three-seed mean ${f3(mean("lstm-phase1"))} against ${f3(mean("lstm-random"))} from scratch), ` +
+        `at ${HOSTED.lstmSecondsPerVerse} s per verse online. ByT5 splits better; this one is far cheaper to run.`,
+    },
+    "lstm-random": {
+      role: "Control",
+      basis: `The same LSTM without Phase I pretraining (member F1 ${f3(random.member_f1)}): it shows what the Phase I corpus adds.`,
+    },
+  };
+}

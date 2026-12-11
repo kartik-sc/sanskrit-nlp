@@ -49,7 +49,7 @@ Thumbs.db
 .vercel
 .env*.local
 
-# API staged for Vercel by deploy/api/stage.py
-/deploy/api/src/
-/deploy/api/data/
-/deploy/api/models/
+# API projects staged for Vercel by deploy/stage.py
+/deploy/*/src/
+/deploy/*/data/
+/deploy/*/models/

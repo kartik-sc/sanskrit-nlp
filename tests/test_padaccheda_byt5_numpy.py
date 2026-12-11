@@ -50,3 +50,10 @@ def test_byte_tokenisation_round_trips():
     ids = encode_text("कर्म ।")
     assert ids[-1] == EOS and decode_ids(ids) == "कर्म ।"
     assert decode_ids([0, 2, 300] + ids) == "कर्म ।"   # specials and sentinels are skipped
+
+
+def test_inference_stays_in_float32(tiny):
+    # A float64 activation makes NumPy upcast every weight matrix on every
+    # product, which made CPU decoding about 20 times slower.
+    _, path = tiny
+    assert NumpyByT5(path / "int8").encode(encode_text("कर्म")).dtype == np.float32
