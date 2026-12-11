@@ -14,6 +14,7 @@ os.environ.setdefault("PADACCHEDA_ENABLED", "lstm-phase1,lstm-random")
 os.environ.setdefault("PADACCHEDA_MODELS", str(HERE / "models"))
 os.environ.setdefault("PADACCHEDA_DATA", str(HERE / "data"))
 os.environ.setdefault("PADACCHEDA_ORIGINS", "https://vakya-nu.vercel.app,http://localhost:3000")
+os.environ.setdefault("PADACCHEDA_RATE_LIMIT", "30")     # per visitor per minute; an LSTM split is ~0.1 s
 
 from src.padaccheda.api import app  # noqa: E402  (reads the settings above)
 

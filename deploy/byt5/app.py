@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 os.environ.setdefault("PADACCHEDA_ORIGINS", "https://vakya-nu.vercel.app,http://localhost:3000,http://127.0.0.1:3000")
 os.environ.setdefault("PADACCHEDA_MAX_TEXT", "600")      # about two verses, ~30 s on one vCPU
 os.environ.setdefault("PADACCHEDA_QUEUE_SECONDS", "20")  # then 503 rather than a pile-up
+os.environ.setdefault("PADACCHEDA_RATE_LIMIT", "6")      # per visitor per minute: ~8 s of CPU each
 
 from src.padaccheda.api import create_app  # noqa: E402  (reads the settings above)
 from src.padaccheda.byt5_numpy import load  # noqa: E402

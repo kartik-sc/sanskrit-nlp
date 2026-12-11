@@ -13,24 +13,28 @@ Environment (defaults are the repo paths):
     PADACCHEDA_MAX_TEXT longest accepted text, characters  (2000)
     PADACCHEDA_QUEUE_SECONDS  how long a request waits for (60)
                         the model before a 503
+    PADACCHEDA_RATE_LIMIT  /split and /compare calls allowed (0, no limit)
+                        per client per minute before a 429
 
 /split runs one model (the best loaded one by default); /compare runs every
 loaded model on the same text.
 Inference is serialised with a lock: the models are not shared safely
 between threads and one request at a time is enough for a reading tool.
 A request that cannot get the lock in time is refused rather than queued
-without bound.
+without bound, and the optional rate limit keeps one client from using up
+a free hosting quota.
 """
 import logging
 import os
 import threading
 import time
+from collections import deque
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from indic_transliteration import sanscript
 from pydantic import BaseModel, Field
@@ -58,6 +62,7 @@ RUNTIMES: dict[str, dict[str, tuple[str, str]]] = {
 }
 MAX_TEXT = int(os.environ.get("PADACCHEDA_MAX_TEXT", "2000"))
 QUEUE_SECONDS = float(os.environ.get("PADACCHEDA_QUEUE_SECONDS", "60"))
+RATE_LIMIT = int(os.environ.get("PADACCHEDA_RATE_LIMIT", "0"))
 LOCAL_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000"
 log = logging.getLogger(__name__)
 
@@ -128,6 +133,44 @@ class Health(BaseModel):
     lexicon: bool
 
 
+# ------------------------------------------------------------------ rate limit
+
+class RateLimiter:
+    """Allow each client at most `limit` requests in any `window` seconds.
+
+    Used as a FastAPI dependency. Counts live in this process, so on a
+    serverless host each warm instance keeps its own: a cheap guard against
+    one visitor draining the CPU quota, not an exact global limit.
+    """
+
+    def __init__(self, limit: int, window: float = 60.0):
+        self.limit, self.window = limit, window
+        self.hits: dict[str, deque[float]] = {}
+        self.lock = threading.Lock()
+
+    def __call__(self, request: Request) -> None:
+        if self.limit <= 0:
+            return
+        now = time.monotonic()
+        with self.lock:
+            if len(self.hits) > 1000:  # forget clients that have gone quiet
+                self.hits = {c: h for c, h in self.hits.items() if now - h[-1] < self.window}
+            hits = self.hits.setdefault(client_address(request), deque())
+            while hits and now - hits[0] >= self.window:
+                hits.popleft()
+            if len(hits) >= self.limit:
+                wait = max(1, round(self.window - (now - hits[0])))
+                raise HTTPException(429, f"too many requests; try again in {wait} s",
+                                    headers={"Retry-After": str(wait)})
+            hits.append(now)
+
+
+def client_address(request: Request) -> str:
+    """The caller's IP: Vercel puts it first in x-forwarded-for."""
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+
+
 # ------------------------------------------------------------------ app
 
 Loader = Callable[[], tuple[dict[str, Splitter], Lexicon | None]]
@@ -151,6 +194,7 @@ def create_app(load: Loader = load_from_env) -> FastAPI:
     systems: dict[str, Padaccheda] = {}
     lexicons: list[Lexicon] = []
     lock = threading.Lock()
+    limited = [Depends(RateLimiter(RATE_LIMIT))]
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -196,11 +240,11 @@ def create_app(load: Loader = load_from_env) -> FastAPI:
         return Health(status="ok", models=loaded, default_model=loaded[0] if loaded else None,
                       lexicon=bool(lexicons))
 
-    @app.post("/split")
+    @app.post("/split", dependencies=limited)
     def split(req: SplitRequest) -> SplitResult:
         return run(req.model, req.text)
 
-    @app.post("/compare")
+    @app.post("/compare", dependencies=limited)
     def compare(req: CompareRequest) -> CompareResult:
         results = [run(m, req.text) for m in MODEL_ORDER if m in systems]
         if not results:
