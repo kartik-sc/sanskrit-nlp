@@ -41,7 +41,7 @@ class CharVocab:
 
     def save(self, path: Path) -> None:
         chars = self.itos[len(self.SPECIALS):]
-        path.write_text(json.dumps(chars, ensure_ascii=False, indent=0), encoding="utf-8")
+        path.write_text(json.dumps(chars, ensure_ascii=False, indent=0), encoding="utf-8", newline="\n")
 
     @classmethod
     def load(cls, path: Path) -> "CharVocab":

@@ -38,6 +38,7 @@ from defusedxml import ElementTree as ET
 
 from src.padaccheda.dcs import Sentence, chapter_id, read_chapter, target_text
 from src.padaccheda.text import attach_avagraha, dedup_key, iast_to_devanagari
+from src.padaccheda.utils import write_json
 
 SPLITS = ("train", "val", "test")
 
@@ -199,7 +200,7 @@ def main():
         "phase1_exact_overlap": overlap,
         "works": {s: sorted(w for w, a in assignment.items() if a == s) for s in SPLITS},
     }
-    metrics_path.write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(metrics_path, metrics)
     print(json.dumps({k: metrics[k] for k in ("filtering", "duplicates_removed", "splits",
                                               "phase1_exact_overlap")},
                      ensure_ascii=False, indent=2))

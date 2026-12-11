@@ -23,7 +23,8 @@ def write_jsonl(path: Path, records) -> None:
 
 def write_json(path: Path, data) -> None:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+                          encoding="utf-8", newline="\n")
 
 
 def set_seed(seed: int) -> None:
