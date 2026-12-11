@@ -1,0 +1,196 @@
+"""HTTP API behind the Vākya reader: word segmentation and dictionary lookup.
+
+    uvicorn src.padaccheda.api:app --port 8000
+
+Environment (defaults are the repo paths):
+    PADACCHEDA_MODELS   directory with the checkpoints     (models/padaccheda)
+    PADACCHEDA_DATA     directory with vocab and lexicon   (data/padaccheda)
+    PADACCHEDA_ENABLED  comma-separated model ids to load  (all)
+    PADACCHEDA_ORIGINS  comma-separated CORS origins       (http://localhost:3000)
+
+/split runs one model; /compare runs every loaded model on the same text.
+Inference is serialised with a lock: the models are not shared safely
+between threads and one request at a time is enough for a reading tool.
+"""
+import os
+import threading
+import time
+from collections.abc import Callable
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from indic_transliteration import sanscript
+from pydantic import BaseModel, Field
+
+from src.padaccheda.lexicon import Lexicon
+from src.padaccheda.pipeline import Padaccheda, Splitter, joined, load_system, normalize_input, split_words
+from src.padaccheda.sandhi import SpanKind, align
+
+# Model identifiers and the order used by the API and Next.js model selector.
+ModelId = Literal["byt5", "lstm-phase1", "lstm-random"]
+# Best validation member F1 first: ByT5 0.867, LSTM Phase I 0.824, LSTM random.
+MODEL_ORDER: tuple[ModelId, ...] = ("byt5", "lstm-phase1", "lstm-random")
+CHECKPOINTS: dict[str, tuple[str, str]] = {
+    "byt5": ("byt5", "byt5"),
+    "lstm-phase1": ("lstm", "lstm_phase1_50k.pt"),
+    "lstm-random": ("lstm", "lstm_random_50k.pt"),
+}
+MAX_TEXT = 2000
+
+
+def iast(text: str) -> str:
+    """Transliterate the API response text to IAST for frontend display."""
+    return sanscript.transliterate(text, sanscript.DEVANAGARI, sanscript.IAST)
+
+
+# ------------------------------------------------------------------ schemas
+
+class SplitRequest(BaseModel):
+    """Request body for one-model segmentation."""
+    text: str = Field(min_length=1, max_length=MAX_TEXT)
+    model: ModelId = "byt5"
+
+
+class CompareRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=MAX_TEXT)
+
+
+class Word(BaseModel):
+    text: str            # Devanagari; compound members joined by "-"
+    iast: str
+
+
+class AlignmentSpan(BaseModel):
+    source: str
+    target: str
+    kind: SpanKind
+
+
+class SplitResult(BaseModel):
+    model: ModelId
+    input: str           # the text as normalised before splitting
+    output: str
+    output_iast: str
+    words: list[Word]
+    alignment: list[AlignmentSpan]
+    latency_ms: float
+
+
+class CompareResult(BaseModel):
+    input: str
+    results: list[SplitResult]
+
+
+class LemmaCandidate(BaseModel):
+    lemma: str
+    lemma_iast: str
+    lemma_id: int | None
+    dcs_frequency: int   # times DCS analyses this form as this lemma, not a contextual ranking
+    grammar: str
+    dcs_glosses: list[str]
+    mw_definitions: list[str]
+
+
+class LookupResult(BaseModel):
+    word: str
+    iast: str
+    candidates: list[LemmaCandidate]
+
+
+class Health(BaseModel):
+    status: Literal["ok"]
+    models: list[ModelId]
+    default_model: ModelId | None
+    lexicon: bool
+
+
+# ------------------------------------------------------------------ app
+
+Loader = Callable[[], tuple[dict[str, Splitter], Lexicon | None]]
+
+
+def load_from_env() -> tuple[dict[str, Splitter], Lexicon | None]:
+    models = Path(os.environ.get("PADACCHEDA_MODELS", "models/padaccheda"))
+    data = Path(os.environ.get("PADACCHEDA_DATA", "data/padaccheda"))
+    enabled = os.environ.get("PADACCHEDA_ENABLED", ",".join(MODEL_ORDER)).split(",")
+    splitters = {}
+    for model_id in MODEL_ORDER:
+        if model_id in enabled:
+            system, checkpoint = CHECKPOINTS[model_id]
+            splitters[model_id] = load_system(system, str(models / checkpoint), data, batch_size=16)
+    lexicon_path = data / "lexicon.sqlite"
+    return splitters, Lexicon(lexicon_path) if lexicon_path.exists() else None
+
+
+def create_app(load: Loader = load_from_env) -> FastAPI:
+    systems: dict[str, Padaccheda] = {}
+    lexicons: list[Lexicon] = []
+    lock = threading.Lock()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        splitters, lexicon = load()
+        systems.update({m: Padaccheda(s, lexicon) for m, s in splitters.items()})
+        lexicons.extend([lexicon] if lexicon else [])
+        yield
+        systems.clear()
+        lexicons.clear()
+
+    app = FastAPI(title="Vākya API", summary="Padaccheda: Sanskrit word segmentation", lifespan=lifespan)
+    origins = os.environ.get("PADACCHEDA_ORIGINS", "http://localhost:3000").split(",")
+    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"],
+                       allow_headers=["Content-Type"])
+
+    def run(model: str, text: str) -> SplitResult:
+        system = systems.get(model)
+        if system is None:
+            raise HTTPException(503, f"model {model} is not loaded")
+        start = time.perf_counter()
+        with lock:
+            pieces = system.pieces(text)
+        latency = (time.perf_counter() - start) * 1000
+        source, output = normalize_input(text), joined(pieces)
+        return SplitResult(
+            model=model, input=source, output=output, output_iast=iast(output),
+            words=[Word(text=w, iast=iast(w)) for w in split_words(pieces)],
+            alignment=[AlignmentSpan(**vars(s)) for s in align(source, output)],
+            latency_ms=round(latency, 1),
+        )
+
+    @app.get("/health")
+    def health() -> Health:
+        loaded = [m for m in MODEL_ORDER if m in systems]
+        return Health(status="ok", models=loaded, default_model=loaded[0] if loaded else None,
+                      lexicon=bool(lexicons))
+
+    @app.post("/split")
+    def split(req: SplitRequest) -> SplitResult:
+        return run(req.model, req.text)
+
+    @app.post("/compare")
+    def compare(req: CompareRequest) -> CompareResult:
+        results = [run(m, req.text) for m in MODEL_ORDER if m in systems]
+        if not results:
+            raise HTTPException(503, "no model is loaded")
+        return CompareResult(input=results[0].input, results=results)
+
+    @app.get("/lookup/{word}")
+    def lookup(word: str) -> LookupResult:
+        word = normalize_input(word)
+        if not word or len(word) > 100:
+            raise HTTPException(422, "word must be 1-100 characters")
+        candidates = lexicons[0].lookup(word) if lexicons else []
+        return LookupResult(word=word, iast=iast(word), candidates=[
+            LemmaCandidate(lemma=c.lemma, lemma_iast=iast(c.lemma), lemma_id=c.lemma_id,
+                           dcs_frequency=c.count, grammar=c.grammar, dcs_glosses=c.meanings,
+                           mw_definitions=c.mw)
+            for c in candidates
+        ])
+
+    return app
+
+
+app = create_app()
