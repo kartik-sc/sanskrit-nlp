@@ -1,7 +1,7 @@
 [project]
 name = "vakya-api"
 version = "1.0.0"
-description = "Vākya API on Vercel: torch-free Padaccheda LSTM splitters and the DCS / Monier-Williams lexicon"
+description = "Vākya API on Vercel: torch-free Padaccheda splitters and the DCS / Monier-Williams lexicon"
 requires-python = "==3.13.*"
 dependencies = [
     "fastapi==0.167.0",

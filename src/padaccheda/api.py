@@ -6,7 +6,7 @@ Environment (defaults are the repo paths):
     PADACCHEDA_MODELS   directory with the checkpoints     (models/padaccheda)
     PADACCHEDA_DATA     directory with vocab and lexicon   (data/padaccheda)
     PADACCHEDA_RUNTIME  torch, or lite for the torch-free  (torch)
-                        NumPy LSTMs used on Vercel
+                        NumPy models used on Vercel
     PADACCHEDA_ENABLED  comma-separated model ids to load  (all the runtime has)
     PADACCHEDA_ORIGINS  comma-separated CORS origins       (http://localhost:3000)
 
@@ -44,6 +44,7 @@ RUNTIMES: dict[str, dict[str, tuple[str, str]]] = {
         "lstm-random": ("lstm", "lstm_random_50k.pt"),
     },
     "lite": {
+        "byt5": ("byt5-numpy", "byt5_int8"),
         "lstm-phase1": ("lstm-numpy", "lstm_phase1_50k.npz"),
         "lstm-random": ("lstm-numpy", "lstm_random_50k.npz"),
     },

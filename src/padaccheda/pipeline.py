@@ -114,6 +114,9 @@ def load_system(name: str, checkpoint: str | None = None, data_dir: Path = Path(
         from src.padaccheda.lstm_numpy import load
         from src.padaccheda.vocab import CharVocab
         return load(Path(checkpoint), CharVocab.load(Path(data_dir) / "vocab.json"))
+    if name == "byt5-numpy":  # torch-free int8 ByT5; see byt5_numpy.py
+        from src.padaccheda.byt5_numpy import load
+        return load(Path(checkpoint))
     from src.padaccheda.utils import device
     dev = device()
     if name == "lstm":
