@@ -172,6 +172,11 @@ Scores on 5,000 lines from texts no model saw:
    0.666 above 100 characters). It is about 80 times bigger and 50 times
    slower. It was also pretrained on far more text, so the gap is not due to
    architecture alone.
+   **So which model is "best"?** ByT5 for accuracy. The Phase I LSTM is the
+   best small model, and the one the website starts with online, because it
+   is about 50 times cheaper to run on the free hosting. ByT5 was not
+   rejected for being less accurate; it is one click away, and the default
+   when the app runs on a laptop.
 4. **Exact match looks low (about half)** because one wrong word anywhere
    fails the whole line, and DCS itself is not always consistent about where
    compounds are split. Member F1 is the fairer measure.
@@ -290,7 +295,8 @@ All three parts run on Vercel's free plan. Two problems had to be solved:
    checked against the originals: the LSTMs give the same output on
    100% / 99.8% of 500 test lines.
 2. **ByT5 is large and slow on a CPU.** Its weights were shrunk to 8-bit
-   numbers, which **loses nothing** (member F1 0.8805 against 0.8803), and
+   numbers, which **loses nothing** (member F1 0.8805 against 0.8803 in the
+   same check), and
    it runs as its own function so it can never slow the LSTMs down.
 
 | Online, one verse | Time | Memory |
@@ -299,8 +305,10 @@ All three parts run on Vercel's free plan. Two problems had to be solved:
 | ByT5 | about 7.5 s | 1.25 GB of 2 GB |
 
 The free plan includes 4 hours of computing time a month, enough for
-roughly 1,900 ByT5 verses, so the site keeps the fast LSTM as its default
-and ByT5 is one click away.
+roughly 1,900 ByT5 verses, so the site starts with the fast Phase I LSTM
+and ByT5 is one click away. That is a cost decision: ByT5 is still the more
+accurate model. Each visitor may make 6 ByT5 requests a minute, so one
+person cannot use up the month.
 
 ### Offline
 
@@ -314,7 +322,7 @@ connections blocked.
 
 ## 12. Quality and reproducibility
 
-- **98 automated tests** cover the metrics, data handling, the API, the
+- **103 automated tests** cover the metrics, data handling, the API, the
   sandhi diff, the NumPy models (checked against PyTorch) and the website
   data export.
 - **Fixed seeds** (13 for splits and the main runs). The data version is

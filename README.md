@@ -74,7 +74,13 @@ flowchart LR
 | **ByT5-small** | **0.880** | **53.3%** |
 
 Starting from the Phase I language model raised the LSTM's member F1 in all
-three seeds (+1.8 points on average). Full report:
+three seeds (+1.8 points on average).
+
+**Which model to use.** ByT5 has the best predictive performance on every
+metric. The Phase I LSTM is the best lightweight model and the site's
+default online: on the free hosting it splits a verse in 0.03–0.14 s against
+7.5–8.4 s for ByT5, which stays one click away. The choice is about compute
+cost, not accuracy; run locally, the app starts with ByT5. Full report:
 [docs/PADACCHEDA.md](docs/PADACCHEDA.md). Web design and API contract:
 [docs/specs/](docs/specs/2026-12-11-padaccheda-web-design.md).
 
@@ -150,9 +156,10 @@ Everything online runs on Vercel's free tier, in three projects.
 PyTorch does not fit in a Vercel function, so the hosted models are NumPy
 reimplementations (`PADACCHEDA_RUNTIME=lite`) that match PyTorch's output.
 ByT5 uses int8 weights with the same accuracy (member F1 0.8805 against
-0.8803). It runs as its own function because it needs 1.2 GB of memory and
-about 7.5 s per verse on Vercel's CPU. Details, benchmarks and the free-tier
-CPU budget are in
+0.8803 in the same paired run). It runs as its own function because it needs 1.2 GB of memory and
+about 7.5 s per verse on Vercel's CPU. Each visitor may make 6 ByT5 and 30
+LSTM requests a minute, to protect the free CPU quota. Details, benchmarks
+and the free-tier CPU budget are in
 [docs/PADACCHEDA.md §7.2](docs/PADACCHEDA.md#72-deployment-lstm_numpypy-byt5_numpypy-deploy).
 
 ## Data and licences
