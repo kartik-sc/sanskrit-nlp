@@ -292,6 +292,43 @@ Screenshots (LSTM with Phase I initialisation, unseen Bhagavadgītā verse):
 The second screenshot shows an error the app does not hide: the model wrote
 `संजयैः` for the vocative `संजय`.
 
+### 7.1 Vākya web app (`api.py`, `web/`)
+
+**Vākya** is the reading interface built on this pipeline: a FastAPI service
+(`src/padaccheda/api.py`) and a Next.js app (`web/`) with two pages. The full
+design and the frozen API contract are in
+[specs/2026-12-11-padaccheda-web-design.md](specs/2026-12-11-padaccheda-web-design.md).
+
+- **Reader** (`/`). Reader mode runs one model (ByT5 by default, the best on
+  validation); Compare mode runs all three. Words and compound members are
+  buttons; the right-hand panel shows lemma candidates with their DCS
+  frequency, DCS glosses and Monier-Williams senses. Output can be shown in
+  Devanagari or IAST.
+- **Sandhi view.** A diff between input and output over grapheme clusters
+  (`sandhi.py`), so conjuncts and vowel signs are never cut. Rewritten spans
+  show the input above the output; inserted word (`·`) and compound (`-`)
+  boundaries are marked. It shows what the model changed, not which sandhi
+  rule applies.
+- **Research Lab** (`/research`). Problem, data and method, the Phase I corpus
+  contribution, architectures, training curves, evaluation and error
+  analysis. Every number comes from `web/src/data/research.json`, which
+  `python -m src.padaccheda.export_web` builds from the committed results.
+
+![Reader: split verse and a compound member looked up](img/web_reader.png)
+![Sandhi view of the same verse](img/web_sandhi.png)
+![Three models on a held-out line: dashed words are not produced by every model](img/web_compare.png)
+![Research Lab: evaluation](img/web_research_evaluation.png)
+
+The error analysis (`analysis.py`) puts every wrong test line in one class.
+For ByT5, 1,673 of 2,333 errors change letters (a merged sound restored
+wrongly), 631 put a boundary in the wrong place, and 29 swap a compound
+boundary for a word boundary. Some lines count as errors only because DCS
+leaves a word of the source unanalysed.
+
+Single verses take about 2–4 s with ByT5 and 0.1–0.3 s with the LSTMs on the
+development GPU: generation is byte by byte and not batched here, unlike the
+42.9 ms/line measured over batches of test lines.
+
 ## 8. Related-passage search (`retrieval.py`)
 
 A bonus that reuses the Phase I text directly. FastText (skip-gram, 100
@@ -368,7 +405,14 @@ python -m src.padaccheda.evaluate --system byt5 --checkpoint models/padaccheda/b
 python -m src.padaccheda.report
 python -m src.padaccheda.retrieval evaluate
 
-# demo
+python -m src.padaccheda.analysis              # error classes and examples
+python -m src.padaccheda.export_web            # web/src/data/research.json
+
+# web app: API, then the Next.js frontend (see web/README.md)
+uvicorn src.padaccheda.api:app --port 8000
+cd web && npm install && npm run dev           # http://localhost:3000
+
+# quick Gradio demo
 python -m src.padaccheda.app --system byt5 --checkpoint models/padaccheda/byt5
 
 pytest tests -q
