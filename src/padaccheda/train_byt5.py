@@ -6,9 +6,12 @@ pairs longer than --max-src-bytes / --max-tgt-bytes are skipped in training
 
 Optimiser: Adafactor with a fixed learning rate and cosine decay, the usual
 T5 fine-tuning recipe, which keeps optimiser memory small enough for 8 GB.
-Use --max-steps for a smoke test that measures throughput and memory. On an
-8 GB RTX 4060, batch 32 with gradient checkpointing peaks at ~3.4 GB and
-processes ~31 pairs/s; without checkpointing batch 8 already exceeds 8 GB.
+Use --max-steps for a smoke test that measures throughput and memory.
+Measured on an 8 GB RTX 4060: without gradient checkpointing batch 8 already
+exceeds 8 GB; with it, batch 32 fits short samples but nears the limit on the
+longest training batches, where Windows spills into system memory and slows
+down several-fold. Batch 16 x 2 accumulation (same effective batch) runs at
+a steady ~32 pairs/s.
 """
 import argparse
 import math
@@ -67,15 +70,15 @@ def main():
     ap.add_argument("--decode-size", type=int, default=500)
     ap.add_argument("--max-src-bytes", type=int, default=512)
     ap.add_argument("--max-tgt-bytes", type=int, default=640)
-    ap.add_argument("--batch-size", type=int, default=32)
-    ap.add_argument("--grad-accum", type=int, default=1)
+    ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--grad-accum", type=int, default=2)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--warmup-steps", type=int, default=200)
     ap.add_argument("--eval-every", type=int, default=800, help="optimiser steps")
     ap.add_argument("--max-steps", type=int, default=None, help="stop early (smoke test)")
     ap.add_argument("--gradient-checkpointing", action=argparse.BooleanOptionalAction, default=True,
-                    help="on by default: without it batch 32 does not fit in 8 GB")
+                    help="on by default: needed to fit 8 GB")
     ap.add_argument("--seed", type=int, default=13)
     args = ap.parse_args()
 
