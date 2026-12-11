@@ -227,10 +227,11 @@ runs.
   match is a strict measure and word/member F1 is more informative.
 * **Annotation noise.** A small number of DCS analyses are inconsistent
   (e.g. `स्यान्नरकव्यथा` analysed as `स्यन् नरक-व्यथा`).
-* **Unseen text.** On the Gītā verses of the demo, the LSTM mis-splits some
-  forms (for example `संजयैः` for the vocative `संजय`); such cases are
-  visible in the app, which reports a word with no dictionary match as
-  "not in the dictionary".
+* **Unseen text.** On the three Gītā verses of the demo, the LSTM and ByT5
+  make the same two mistakes: `भूर्मा` is left unsplit (should be `भूः मा`)
+  and the vocative `सञ्जय` becomes `संजयैः`. The rest of the three lines is
+  split correctly. A word with no dictionary match is shown in the app as
+  "not in the dictionary", which makes such cases visible.
 
 ### 5.4 Seeds
 
