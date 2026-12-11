@@ -1,0 +1,5 @@
+outs:
+- md5: 89cf2fe21f490e0f74e4d33ac5c9a47f
+  size: 11510198
+  hash: md5
+  path: fasttext.wordvectors

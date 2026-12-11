@@ -1,0 +1,5 @@
+outs:
+- md5: d0067c45177c9a2361554fbfe5f7ccb9
+  size: 15099930
+  hash: md5
+  path: lstm_phase1_5k.pt

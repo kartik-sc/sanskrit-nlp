@@ -1,0 +1,18 @@
+{
+  "passages_indexed": 110469,
+  "queries": 1000,
+  "min_words": 6,
+  "query": "random half of the words of a held-out passage (FastText never saw it)",
+  "fasttext_idf_mean": {
+    "recall@1": 0.781,
+    "recall@5": 0.886,
+    "recall@10": 0.909,
+    "mrr": 0.8266
+  },
+  "tfidf_word_overlap": {
+    "recall@1": 0.986,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 0.9924
+  }
+}

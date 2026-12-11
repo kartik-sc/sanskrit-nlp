@@ -1,0 +1,5 @@
+outs:
+- md5: 159cc267aa80da6dccf07dfd4d6e7ee0
+  size: 120000128
+  hash: md5
+  path: fasttext.wordvectors.vectors_ngrams.npy

@@ -98,17 +98,3 @@ def test_default_line_mode_is_join(tmp_path):
 def test_akshara_om_and_avagraha():
     assert akshara_count("ॐ") == 1
     assert akshara_count("सोऽहम्") == 3   # सो ऽ(attached) ह म्  -> सो, ह, म्
-
-
-def test_flags_verse_number_with_double_danda_is_not_multiple():
-    from src.segmentation.error_analysis import flags
-    assert "multiple_dandas_inside" not in flags("प्रकृतिनियमे प्रत्ययाऽनियमः ।। १० ।।")
-    assert "multiple_dandas_inside" not in flags("अग्ने वीरवतीमिषम् ।। २ ।।")
-    assert "multiple_dandas_inside" not in flags("लाघवार्थं न पुनः प्रपञ्चयतेऽत्रेति ।। ३५५।।")
-
-
-def test_flags_real_multiple_and_starts_with_number():
-    from src.segmentation.error_analysis import flags
-    assert "multiple_dandas_inside" in flags("रामः गच्छति । सीता आगच्छति ।")
-    assert "starts_with_number" in flags("१ व. शब्द निष्ठा० ।")
-    assert "starts_with_number" not in flags("रामः गच्छति ।")

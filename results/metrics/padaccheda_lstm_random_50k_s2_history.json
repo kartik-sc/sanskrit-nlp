@@ -1,0 +1,195 @@
+{
+  "settings": {
+    "data_dir": "data/padaccheda",
+    "out": "models/padaccheda/lstm_random_50k_s2.pt",
+    "history": "results/metrics/padaccheda_lstm_random_50k_s2_history.json",
+    "init_lm": null,
+    "train_size": 50000,
+    "val_size": 5000,
+    "decode_size": 1000,
+    "emb_dim": 128,
+    "hidden": 256,
+    "epochs": 20,
+    "batch_size": 64,
+    "lr": 0.001,
+    "patience": 3,
+    "seed": 2
+  },
+  "train_pairs": 50000,
+  "transferred": [],
+  "parameters": 3773377,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.68,
+      "val_loss": 0.168,
+      "val_exact": 0.228,
+      "val_member_f1": 0.6489,
+      "val_word_f1": 0.6595,
+      "train_seconds": 17.5
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.1108,
+      "val_loss": 0.1358,
+      "val_exact": 0.317,
+      "val_member_f1": 0.7118,
+      "val_word_f1": 0.7121,
+      "train_seconds": 17.3
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.0868,
+      "val_loss": 0.1183,
+      "val_exact": 0.327,
+      "val_member_f1": 0.7333,
+      "val_word_f1": 0.7362,
+      "train_seconds": 17.9
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.0739,
+      "val_loss": 0.1128,
+      "val_exact": 0.365,
+      "val_member_f1": 0.7533,
+      "val_word_f1": 0.7568,
+      "train_seconds": 17.8
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.067,
+      "val_loss": 0.1116,
+      "val_exact": 0.379,
+      "val_member_f1": 0.7625,
+      "val_word_f1": 0.7669,
+      "train_seconds": 18.0
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.0618,
+      "val_loss": 0.1072,
+      "val_exact": 0.389,
+      "val_member_f1": 0.7849,
+      "val_word_f1": 0.7835,
+      "train_seconds": 17.7
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.0577,
+      "val_loss": 0.1143,
+      "val_exact": 0.39,
+      "val_member_f1": 0.76,
+      "val_word_f1": 0.7621,
+      "train_seconds": 17.6
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.0526,
+      "val_loss": 0.1083,
+      "val_exact": 0.402,
+      "val_member_f1": 0.7867,
+      "val_word_f1": 0.7849,
+      "train_seconds": 18.0
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.0512,
+      "val_loss": 0.1059,
+      "val_exact": 0.431,
+      "val_member_f1": 0.7872,
+      "val_word_f1": 0.7859,
+      "train_seconds": 18.2
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.0471,
+      "val_loss": 0.1069,
+      "val_exact": 0.417,
+      "val_member_f1": 0.7894,
+      "val_word_f1": 0.7857,
+      "train_seconds": 17.3
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.0457,
+      "val_loss": 0.1061,
+      "val_exact": 0.421,
+      "val_member_f1": 0.7944,
+      "val_word_f1": 0.7913,
+      "train_seconds": 17.0
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.0433,
+      "val_loss": 0.1065,
+      "val_exact": 0.42,
+      "val_member_f1": 0.7884,
+      "val_word_f1": 0.7885,
+      "train_seconds": 17.8
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.0419,
+      "val_loss": 0.1048,
+      "val_exact": 0.442,
+      "val_member_f1": 0.8047,
+      "val_word_f1": 0.8003,
+      "train_seconds": 17.4
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.0403,
+      "val_loss": 0.1066,
+      "val_exact": 0.424,
+      "val_member_f1": 0.7932,
+      "val_word_f1": 0.7902,
+      "train_seconds": 17.7
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.0393,
+      "val_loss": 0.1091,
+      "val_exact": 0.41,
+      "val_member_f1": 0.7983,
+      "val_word_f1": 0.7907,
+      "train_seconds": 17.4
+    },
+    {
+      "epoch": 16,
+      "train_loss": 0.0399,
+      "val_loss": 0.102,
+      "val_exact": 0.448,
+      "val_member_f1": 0.8134,
+      "val_word_f1": 0.8125,
+      "train_seconds": 17.2
+    },
+    {
+      "epoch": 17,
+      "train_loss": 0.0366,
+      "val_loss": 0.1091,
+      "val_exact": 0.428,
+      "val_member_f1": 0.7892,
+      "val_word_f1": 0.7865,
+      "train_seconds": 17.1
+    },
+    {
+      "epoch": 18,
+      "train_loss": 0.0361,
+      "val_loss": 0.1076,
+      "val_exact": 0.438,
+      "val_member_f1": 0.7961,
+      "val_word_f1": 0.7932,
+      "train_seconds": 17.5
+    },
+    {
+      "epoch": 19,
+      "train_loss": 0.0346,
+      "val_loss": 0.1061,
+      "val_exact": 0.436,
+      "val_member_f1": 0.8095,
+      "val_word_f1": 0.8064,
+      "train_seconds": 17.4
+    }
+  ],
+  "best_val_member_f1": 0.8134
+}

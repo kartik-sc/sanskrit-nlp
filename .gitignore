@@ -34,3 +34,13 @@ Thumbs.db
 /results/metrics/shuffle_test*.json
 .env
 .dvc/config.local
+# Model checkpoints: weights stay out of git, their .dvc pointers are tracked
+/models/**
+!/models/**/
+!/models/**/*.dvc
+
+# Per-line predictions (regenerable, tracked with DVC)
+/results/padaccheda/predictions_*.jsonl
+
+# Browser-test artifacts
+/.playwright-mcp/

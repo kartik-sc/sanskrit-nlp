@@ -1,0 +1,13 @@
+# Phase II (Padaccheda) dependencies, pinned to the versions tested.
+# Install PyTorch with CUDA first, matching your driver, e.g.:
+#   pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0
+transformers==5.27.0
+accelerate==1.16.0
+indic_transliteration==2.3.115
+defusedxml==0.7.1
+numpy==2.5.5
+matplotlib==3.11.2
+gradio==6.33.0
+gensim==4.4.0
+pytest==9.2.0

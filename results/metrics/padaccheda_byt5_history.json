@@ -1,0 +1,83 @@
+{
+  "settings": {
+    "data_dir": "data/padaccheda",
+    "model": "models/padaccheda/byt5-small-base",
+    "out": "models/padaccheda/byt5",
+    "history": "results/metrics/padaccheda_byt5_history.json",
+    "train_size": 50000,
+    "decode_size": 500,
+    "max_src_bytes": 512,
+    "max_tgt_bytes": 640,
+    "batch_size": 16,
+    "grad_accum": 2,
+    "lr": 0.001,
+    "epochs": 3,
+    "warmup_steps": 200,
+    "eval_every": 800,
+    "max_steps": null,
+    "gradient_checkpointing": true,
+    "seed": 13
+  },
+  "train_pairs": 49892,
+  "skipped_long": 108,
+  "parameters": 299637760,
+  "peak_gpu_mb": 4929,
+  "seconds": 5553.4,
+  "history": [
+    {
+      "step": 800,
+      "epoch": 1,
+      "train_loss": 0.0391,
+      "val_exact": 0.282,
+      "val_member_f1": 0.7536,
+      "val_word_f1": 0.7554,
+      "elapsed_seconds": 843.0
+    },
+    {
+      "step": 1600,
+      "epoch": 2,
+      "train_loss": 0.0254,
+      "val_exact": 0.382,
+      "val_member_f1": 0.7989,
+      "val_word_f1": 0.7955,
+      "elapsed_seconds": 1674.4
+    },
+    {
+      "step": 2400,
+      "epoch": 2,
+      "train_loss": 0.0191,
+      "val_exact": 0.42,
+      "val_member_f1": 0.8291,
+      "val_word_f1": 0.8262,
+      "elapsed_seconds": 2520.8
+    },
+    {
+      "step": 3200,
+      "epoch": 3,
+      "train_loss": 0.0133,
+      "val_exact": 0.466,
+      "val_member_f1": 0.8585,
+      "val_word_f1": 0.8566,
+      "elapsed_seconds": 3981.7
+    },
+    {
+      "step": 4000,
+      "epoch": 3,
+      "train_loss": 0.0108,
+      "val_exact": 0.474,
+      "val_member_f1": 0.8665,
+      "val_word_f1": 0.8675,
+      "elapsed_seconds": 4823.0
+    },
+    {
+      "step": 4680,
+      "epoch": 3,
+      "train_loss": 0.0108,
+      "val_exact": 0.482,
+      "val_member_f1": 0.867,
+      "val_word_f1": 0.8672,
+      "elapsed_seconds": 5550.5
+    }
+  ],
+  "best_val_member_f1": 0.867
+}
