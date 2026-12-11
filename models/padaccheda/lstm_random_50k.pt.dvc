@@ -1,0 +1,5 @@
+outs:
+- md5: 4e731b36a32a4af2bedf78cf24fe9e78
+  size: 15099944
+  hash: md5
+  path: lstm_random_50k.pt
