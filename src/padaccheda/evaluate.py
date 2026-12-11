@@ -12,30 +12,10 @@ metrics so errors can be inspected.
 import argparse
 import time
 from pathlib import Path
-from typing import Callable
 
 from src.padaccheda.metrics import Tally
-from src.padaccheda.utils import device, read_jsonl, write_json, write_jsonl
-
-
-def load_system(name: str, checkpoint: str | None, data_dir: Path, batch_size: int) -> Callable[[list[str]], list[str]]:
-    if name == "identity":
-        return lambda sources: list(sources)
-    dev = device()
-    if name == "lstm":
-        from src.padaccheda.lstm import Splitter, load_checkpoint
-        from src.padaccheda.train_lstm import decode
-        from src.padaccheda.vocab import CharVocab
-        vocab = CharVocab.load(data_dir / "vocab.json")
-        model, _ = load_checkpoint(checkpoint, Splitter, dev)
-        return lambda sources: decode(model, vocab, sources, batch_size, dev)
-    if name == "byt5":
-        from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
-        from src.padaccheda.train_byt5 import generate
-        tok = AutoTokenizer.from_pretrained(checkpoint)
-        model = AutoModelForSeq2SeqLM.from_pretrained(checkpoint).to(dev)
-        return lambda sources: generate(model, tok, sources, batch_size, dev)
-    raise ValueError(f"unknown system: {name}")
+from src.padaccheda.pipeline import load_system
+from src.padaccheda.utils import read_jsonl, write_json, write_jsonl
 
 
 def main():
