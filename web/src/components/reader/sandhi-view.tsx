@@ -1,26 +1,15 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-
 import type { AlignmentSpan } from "@/lib/api";
 
-const visible = (s: string) => s.replaceAll(" ", " · ");
+const visible = (s: string) => s.replaceAll(" ", " · ");
 
-function Rewrite({ span, index }: { span: AlignmentSpan; index: number }) {
-  const reduceMotion = useReducedMotion();
+/** Input struck through above, the model's rewrite in red below. */
+function Rewrite({ span }: { span: AlignmentSpan }) {
   return (
-    <span className="mx-0.5 inline-flex flex-col items-center align-bottom">
-      <span className="text-[0.95rem] leading-tight text-muted-foreground line-through decoration-muted-foreground/50">
-        {span.source || "∅"}
-      </span>
-      <motion.span
-        initial={reduceMotion ? false : { opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, delay: 0.15 + index * 0.06, ease: [0.22, 1, 0.36, 1] }}
-        className="rounded-[4px] bg-seam px-1 text-primary"
-      >
-        {visible(span.target)}
-      </motion.span>
+    <span className="mx-[0.1em] inline-flex flex-col items-center align-bottom">
+      <span className="text-[0.55em] leading-tight text-muted-foreground line-through decoration-1">{span.source || "∅"}</span>
+      <span className="rubric motion-safe:animate-settle">{visible(span.target)}</span>
     </span>
   );
 }
@@ -28,41 +17,34 @@ function Rewrite({ span, index }: { span: AlignmentSpan; index: number }) {
 function Boundary({ target }: { target: string }) {
   const hyphen = target.includes("-");
   return (
-    <span
-      className="mx-0.5 inline-block translate-y-[-0.1em] font-sans text-lg font-semibold text-gold"
-      title={hyphen ? "Compound boundary inserted" : "Word boundary inserted"}
-    >
+    <span className="rubric mx-[0.12em] font-sans text-[0.75em]" title={hyphen ? "Compound boundary inserted" : "Word boundary inserted"}>
       {hyphen ? "-" : "·"}
     </span>
   );
 }
 
 export function SandhiView({ alignment }: { alignment: AlignmentSpan[] }) {
-  const rewrites = alignment.filter((s) => s.kind === "rewrite");
-  const boundaries = alignment.filter((s) => s.kind === "boundary");
-  let rewriteIndex = 0;
+  const rewrites = alignment.filter((s) => s.kind === "rewrite").length;
+  const boundaries = alignment.filter((s) => s.kind === "boundary").length;
 
   return (
-    <figure className="space-y-5">
-      <p className="deva text-[1.65rem] leading-[2.6]">
+    <figure>
+      <p className="deva text-[2rem] leading-[2.4]">
         {alignment.map((span, i) => {
           if (span.kind === "same") return <span key={i}>{span.source}</span>;
           if (span.kind === "boundary") return <Boundary key={i} target={span.target} />;
-          return <Rewrite key={i} span={span} index={rewriteIndex++} />;
+          return <Rewrite key={i} span={span} />;
         })}
       </p>
-      <figcaption className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
-        <span className="flex items-center gap-2">
-          <span className="deva rounded-[3px] bg-seam px-1 text-primary">अ</span>
-          {rewrites.length} rewritten {rewrites.length === 1 ? "span" : "spans"} (input struck above, output below)
+      <figcaption className="mt-5 grid gap-1 font-mono text-[0.7rem] leading-relaxed text-muted-foreground">
+        <span>
+          <span className="rubric">{rewrites}</span> rewritten {rewrites === 1 ? "span" : "spans"}: input struck above, output in red
         </span>
-        <span className="flex items-center gap-2">
-          <span className="font-semibold text-gold">· -</span>
-          {boundaries.length} inserted {boundaries.length === 1 ? "boundary" : "boundaries"} (word · compound)
+        <span>
+          <span className="rubric">{boundaries}</span> inserted {boundaries === 1 ? "boundary" : "boundaries"}: · word, - compound
         </span>
-        <span className="basis-full">
-          A grapheme-level diff between input and output: it shows what the model changed, not which sandhi rule
-          explains the change.
+        <span>
+          A grapheme-level diff of input and output. It shows what the model changed, not which sandhi rule explains it.
         </span>
       </figcaption>
     </figure>

@@ -14,6 +14,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MODELS } from "@/lib/models";
 import { compact, f3, int, pct, research, row, run, SYSTEM_LABELS } from "@/lib/research";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Research Lab" };
 
@@ -58,26 +59,26 @@ export default function ResearchPage() {
   const halfCoverage = phase1.coverage.find((c) => c.coverage === 0.5);
 
   return (
-    <div className="mx-auto max-w-7xl px-5 pt-10 pb-10 sm:px-8 lg:pt-14">
-      <header className="max-w-3xl">
-        <p className="eyebrow">Research Lab · Padaccheda</p>
-        <h1 className="mt-3 font-display text-[2.7rem] leading-[1.05] tracking-tight sm:text-6xl">
-          How the splitter was <em className="text-primary">built and measured.</em>
-        </h1>
-        <p className="mt-4 text-[0.95rem] leading-relaxed text-muted-foreground">
-          Every number on this page is generated from the project&apos;s evaluation artefacts; none is typed in by hand.
-        </p>
-        <nav aria-label="Sections" className="mt-6 flex flex-wrap gap-2">
-          {SECTIONS.map(([id, label], i) => (
-            <Link key={id} href={`#${id}`} className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground">
-              <span className="mr-1.5 font-mono text-primary">{String(i + 1).padStart(2, "0")}</span>
-              {label}
-            </Link>
-          ))}
-        </nav>
+    <div className="mx-auto max-w-[88rem] px-5 pb-10 sm:px-8">
+      <header className="grid gap-8 py-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
+        <h1 className="text-[2rem] leading-[1.08] font-semibold tracking-[-0.02em]">How the splitter was built and measured.</h1>
+        <div>
+          <p className="max-w-[60ch] text-[0.95rem] leading-relaxed text-muted-foreground">
+            Padaccheda, Phase II of the project: data, models, evaluation and errors. Every number on this page is generated
+            from the project&apos;s evaluation files; none is typed in by hand.
+          </p>
+          <nav aria-label="Sections" className="mt-6 grid grid-cols-2 gap-x-6 border-t border-border sm:grid-cols-4">
+            {SECTIONS.map(([id, label], i) => (
+              <Link key={id} href={`#${id}`} className="flex items-baseline gap-2 border-b border-border py-2 text-sm text-muted-foreground hover:text-foreground">
+                <span className="num rubric text-[0.7rem]">{String(i + 1).padStart(2, "0")}</span>
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </div>
       </header>
 
-      <div className="mt-6">
+      <div>
         <Section
           id="problem"
           index={1}
@@ -97,10 +98,10 @@ export default function ResearchPage() {
           }
         >
           {illustration && (
-            <Panel title="A held-out line" caption={<>From the test split: <em>{illustration.work}</em>, a work no model trained on.</>}>
-              <p className="deva text-2xl text-muted-foreground">{illustration.source}</p>
-              <p className="my-1 font-mono text-xs text-gold">↓ padaccheda</p>
-              <p className="deva text-2xl">{illustration.target}</p>
+            <Panel title="A held-out line" caption={`From the test split: ${illustration.work}, a work no model trained on.`}>
+              <p className="deva text-[1.6rem] text-muted-foreground">{illustration.source}</p>
+              <p className="label rubric my-1">padaccheda</p>
+              <p className="deva text-[1.6rem]">{illustration.target}</p>
             </Panel>
           )}
           <StatGrid>
@@ -248,17 +249,14 @@ export default function ResearchPage() {
         </Section>
 
         <Section id="models" index={4} title="Architectures" lede={<p>Three splitters, all trained on the same 50,000 pairs and evaluated on the same test lines.</p>}>
-          <div className="grid gap-5 md:grid-cols-3">
+          <div className="grid gap-x-8 gap-y-10 md:grid-cols-3">
             {MODELS.map((m) => {
               const r = run(m.id);
               return (
-                <article key={m.id} className="flex flex-col rounded-xl border border-border bg-card/70 p-5">
-                  <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="size-2 rounded-full" style={{ background: m.color }} aria-hidden />
-                    {m.family}
-                  </p>
-                  <h3 className="mt-2 font-display text-2xl">{m.name}</h3>
-                  <ul className="mt-3 flex-1 space-y-2 text-sm leading-relaxed text-foreground/85">
+                <article key={m.id} className="flex flex-col border-t border-rule pt-3">
+                  <p className="text-xs text-muted-foreground">{m.family}</p>
+                  <h3 className="mt-1 text-lg font-semibold">{m.name}</h3>
+                  <ul className="mt-3 flex-1 space-y-2 text-sm leading-relaxed">
                     {ARCHITECTURE[m.id].map((line) => (
                       <li key={line}>{line}</li>
                     ))}
@@ -328,15 +326,15 @@ export default function ResearchPage() {
                 {[...evaluation.comparison]
                   .sort((a, b) => b.member_f1 - a.member_f1)
                   .map((r) => (
-                    <TableRow key={r.system} className={r.system === "byt5" ? "bg-accent/50" : undefined}>
+                    <TableRow key={r.system}>
                       <TableCell className="font-sans text-sm">{SYSTEM_LABELS[r.system] ?? r.system}</TableCell>
-                      <TableCell className="text-right font-semibold">{f3(r.member_f1)}</TableCell>
+                      <TableCell className={cn("text-right font-medium", r.system === "byt5" && "rubric")}>{f3(r.member_f1)}</TableCell>
                       <TableCell className="text-right">{f3(r.word_precision)}</TableCell>
                       <TableCell className="text-right">{f3(r.word_recall)}</TableCell>
                       <TableCell className="text-right">{f3(r.word_f1)}</TableCell>
                       <TableCell className="text-right">{pct(r.exact_match)}</TableCell>
                       <TableCell className="text-right">{pct(r.char_error_rate)}</TableCell>
-                      <TableCell className="text-right">{r.ms_per_line ? r.ms_per_line.toFixed(1) : "—"}</TableCell>
+                      <TableCell className="text-right">{r.ms_per_line ? r.ms_per_line.toFixed(1) : "n/a"}</TableCell>
                     </TableRow>
                   ))}
               </TableBody>
@@ -467,7 +465,7 @@ export default function ResearchPage() {
         </Section>
       </div>
 
-      <footer className="mt-4 rounded-xl border border-border bg-card/60 p-5 font-mono text-[0.7rem] leading-relaxed text-muted-foreground">
+      <footer className="border-t border-rule pt-4 font-mono text-[0.7rem] leading-relaxed text-muted-foreground">
         <p>
           Generated from commit {research.git_commit ?? "unknown"} · DCS revision {provenance.dcs_revision} · split seed{" "}
           {provenance.split_seed} · Vedic time slots excluded: {provenance.excluded_time_slots.join(", ")}

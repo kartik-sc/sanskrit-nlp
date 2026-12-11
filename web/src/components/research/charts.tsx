@@ -31,11 +31,11 @@ export function MemberF1Chart() {
   return (
     <ChartContainer config={{ member_f1: { label: "Member F1" } }} className="h-70 w-full">
       <BarChart data={data} layout="vertical" margin={{ left: 8, right: 44 }}>
-        <CartesianGrid horizontal={false} strokeDasharray="2 4" />
+        <CartesianGrid horizontal={false} stroke="var(--border)" />
         <XAxis type="number" domain={[0, 1]} {...axis} />
         <YAxis type="category" dataKey="system" width={168} {...axis} />
         <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent hideIndicator />} />
-        <Bar dataKey="member_f1" radius={3} barSize={18}>
+        <Bar dataKey="member_f1" barSize={18}>
           <LabelList dataKey="member_f1" position="right" className="fill-foreground font-mono" fontSize={11} formatter={(v) => Number(v).toFixed(3)} />
         </Bar>
       </BarChart>
@@ -53,7 +53,7 @@ export function LengthChart() {
   return (
     <ChartContainer config={MODEL_CONFIG} className="h-70 w-full">
       <LineChart data={data} margin={{ left: 4, right: 16, top: 8 }}>
-        <CartesianGrid vertical={false} strokeDasharray="2 4" />
+        <CartesianGrid vertical={false} stroke="var(--border)" />
         <XAxis dataKey="length" {...axis} tickFormatter={(v) => `${v} chars`} />
         <YAxis domain={[0.6, 0.95]} {...axis} width={40} />
         <ChartTooltip content={<ChartTooltipContent />} />
@@ -83,7 +83,7 @@ export function TrainingChart({ kind }: { kind: "lstm" | "byt5" }) {
   return (
     <ChartContainer config={MODEL_CONFIG} className="h-60 w-full">
       <LineChart data={data} margin={{ left: 4, right: 16, top: 8 }}>
-        <CartesianGrid vertical={false} strokeDasharray="2 4" />
+        <CartesianGrid vertical={false} stroke="var(--border)" />
         <XAxis dataKey="x" {...axis} tickFormatter={(v) => (key === "step" ? compact(v) : String(v))} />
         <YAxis domain={["dataMin - 0.02", "dataMax + 0.01"]} {...axis} width={44} tickFormatter={(v) => Number(v).toFixed(2)} />
         <ChartTooltip content={<ChartTooltipContent labelFormatter={(_, p) => `${key} ${p?.[0]?.payload?.x ?? ""}`} />} />
@@ -102,7 +102,7 @@ export function LanguageModelChart() {
   return (
     <ChartContainer config={{ val_bits_per_char: { label: "Val bits/char", color: "var(--chart-2)" } }} className="h-50 w-full">
       <LineChart data={data} margin={{ left: 4, right: 16, top: 8 }}>
-        <CartesianGrid vertical={false} strokeDasharray="2 4" />
+        <CartesianGrid vertical={false} stroke="var(--border)" />
         <XAxis dataKey="epoch" {...axis} />
         <YAxis domain={["dataMin - 0.02", "dataMax + 0.02"]} {...axis} width={40} tickFormatter={(v) => Number(v).toFixed(2)} />
         <ChartTooltip content={<ChartTooltipContent labelFormatter={(_, p) => `epoch ${p?.[0]?.payload?.epoch ?? ""}`} />} />
@@ -116,9 +116,9 @@ export function LanguageModelChart() {
 export function RankFrequencyChart() {
   const data = research.phase1.rank_frequency.map(([rank, frequency]) => ({ rank, frequency }));
   return (
-    <ChartContainer config={{ frequency: { label: "Frequency", color: "var(--chart-1)" } }} className="h-60 w-full">
+    <ChartContainer config={{ frequency: { label: "Frequency", color: "var(--chart-2)" } }} className="h-60 w-full">
       <LineChart data={data} margin={{ left: 4, right: 16, top: 8 }}>
-        <CartesianGrid strokeDasharray="2 4" />
+        <CartesianGrid stroke="var(--border)" />
         <XAxis dataKey="rank" type="number" scale="log" domain={[1, "dataMax"]} {...axis} ticks={[1, 10, 100, 500]} />
         <YAxis dataKey="frequency" type="number" scale="log" domain={["dataMin", "dataMax"]} {...axis} width={48} tickFormatter={compact} />
         <ChartTooltip content={<ChartTooltipContent labelFormatter={(_, p) => `rank ${p?.[0]?.payload?.rank ?? ""}`} />} />
@@ -134,11 +134,11 @@ export function CoverageChart() {
   return (
     <ChartContainer config={{ types: { label: "Word types needed", color: "var(--chart-3)" } }} className="h-60 w-full">
       <BarChart data={data} margin={{ left: 4, right: 16, top: 20 }}>
-        <CartesianGrid vertical={false} strokeDasharray="2 4" />
+        <CartesianGrid vertical={false} stroke="var(--border)" />
         <XAxis dataKey="coverage" {...axis} />
         <YAxis scale="log" domain={[10, "dataMax"]} {...axis} width={48} tickFormatter={compact} allowDataOverflow />
         <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent />} />
-        <Bar dataKey="types" fill="var(--color-types)" radius={[3, 3, 0, 0]}>
+        <Bar dataKey="types" fill="var(--color-types)">
           <LabelList dataKey="types" position="top" fontSize={10} className="fill-muted-foreground font-mono" formatter={(v) => compact(Number(v))} />
         </Bar>
       </BarChart>
@@ -158,13 +158,13 @@ export function ErrorChart() {
   return (
     <ChartContainer config={ERROR_CONFIG} className="h-55 w-full">
       <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
-        <CartesianGrid horizontal={false} strokeDasharray="2 4" />
+        <CartesianGrid horizontal={false} stroke="var(--border)" />
         <XAxis type="number" {...axis} />
         <YAxis type="category" dataKey="model" width={150} {...axis} />
         <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent />} />
         <ChartLegend content={<ChartLegendContent />} />
-        {(Object.keys(ERROR_CONFIG) as (keyof typeof ERROR_CONFIG)[]).map((k, i, all) => (
-          <Bar key={k} dataKey={k} stackId="e" fill={`var(--color-${k})`} barSize={22} radius={i === all.length - 1 ? [0, 3, 3, 0] : 0} />
+        {(Object.keys(ERROR_CONFIG) as (keyof typeof ERROR_CONFIG)[]).map((k) => (
+          <Bar key={k} dataKey={k} stackId="e" fill={`var(--color-${k})`} barSize={22} />
         ))}
       </BarChart>
     </ChartContainer>

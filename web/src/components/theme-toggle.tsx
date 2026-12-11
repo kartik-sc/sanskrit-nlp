@@ -1,23 +1,20 @@
 "use client";
 
-import { MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 
-import { Button } from "@/components/ui/button";
-
 // The theme is unknown during server rendering, so nothing rendered here may
-// depend on it; the icons switch through the `dark:` variant instead.
+// depend on it; the label switches through the `dark:` variant instead.
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   return (
-    <Button
-      variant="ghost"
-      size="icon"
+    <button
+      type="button"
       aria-label="Toggle light and dark theme"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+      className="label py-1 hover:text-foreground"
     >
-      <SunIcon className="hidden size-4 dark:block" />
-      <MoonIcon className="size-4 dark:hidden" />
-    </Button>
+      <span className="dark:hidden">Dark</span>
+      <span className="hidden dark:inline">Light</span>
+    </button>
   );
 }

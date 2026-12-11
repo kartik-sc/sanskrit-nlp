@@ -1,18 +1,15 @@
 "use client";
 
-import { ArrowRightIcon, LoaderCircleIcon, RotateCwIcon, ServerOffIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { CompareView } from "@/components/reader/compare-view";
+import { Blade, Cut } from "@/components/reader/cut";
 import { LexicalExplorer } from "@/components/reader/lexical-explorer";
 import { SandhiView } from "@/components/reader/sandhi-view";
-import { SegmentedText, type Member, type Script } from "@/components/reader/segmented-text";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useHealth } from "@/hooks/use-health";
+import { SegmentedText, type Script } from "@/components/reader/segmented-text";
+import { TextSwitch } from "@/components/reader/text-switch";
+import { useHealth, type HealthState } from "@/hooks/use-health";
+import { annotate, type Member } from "@/lib/annotate";
 import { api, ApiError, MAX_TEXT, type CompareResult, type ModelId, type SplitResult } from "@/lib/api";
 import { DEFAULT_MODEL, MODELS, modelInfo } from "@/lib/models";
 import { cn } from "@/lib/utils";
@@ -21,7 +18,7 @@ import { cn } from "@/lib/utils";
 const EXAMPLES = [
   { label: "Gītā 2.47", text: "कर्मण्येवाधिकारस्ते मा फलेषु कदाचन । मा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि ॥" },
   { label: "Gītā 1.1", text: "धर्मक्षेत्रे कुरुक्षेत्रे समवेता युयुत्सवः । मामकाः पाण्डवाश्चैव किमकुर्वत सञ्जय ॥" },
-  { label: "Gītā 2.22 · IAST", text: "vāsāṃsi jīrṇāni yathā vihāya navāni gṛhṇāti naro 'parāṇi" },
+  { label: "Gītā 2.22, typed in IAST", text: "vāsāṃsi jīrṇāni yathā vihāya navāni gṛhṇāti naro 'parāṇi" },
 ] as const;
 
 type Mode = "read" | "compare";
@@ -42,22 +39,23 @@ export function Reader() {
   const [script, setScript] = useState<Script>("deva");
   const [outcome, setOutcome] = useState<Outcome>({ status: "idle" });
   const [selected, setSelected] = useState<Member | null>(null);
+  const [runs, setRuns] = useState(0);
   const inflight = useRef<AbortController | null>(null);
-  const explorer = useRef<HTMLDivElement>(null);
-
-  // Below the lg breakpoint the explorer sits under the text, so bring it into view.
-  function select(member: Member) {
-    setSelected(member);
-    if (!window.matchMedia("(min-width: 1024px)").matches) {
-      explorer.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }
+  const dictionary = useRef<HTMLDivElement>(null);
 
   const loaded = health.status === "online" ? health.health.models : [];
-  const offline = health.status === "offline";
   const activeModel = loaded.length && !loaded.includes(model) ? loaded[0] : model;
   const trimmed = text.trim();
-  const canRun = trimmed.length > 0 && trimmed.length <= MAX_TEXT && health.status === "online" && loaded.length > 0;
+  const canRun = trimmed.length > 0 && trimmed.length <= MAX_TEXT && loaded.length > 0;
+  const loading = outcome.status === "loading";
+
+  // Below the xl breakpoint the dictionary sits under the text, so bring it into view.
+  function select(member: Member) {
+    setSelected(member);
+    if (!window.matchMedia("(min-width: 1280px)").matches) {
+      dictionary.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
 
   async function run(nextMode: Mode = mode) {
     if (!canRun) return;
@@ -67,11 +65,12 @@ export function Reader() {
     setOutcome({ status: "loading" });
     setSelected(null);
     try {
-      if (nextMode === "read") {
-        setOutcome({ status: "read", result: await api.split(trimmed, activeModel, controller.signal) });
-      } else {
-        setOutcome({ status: "compare", result: await api.compare(trimmed, controller.signal) });
-      }
+      const outcome: Outcome =
+        nextMode === "read"
+          ? { status: "read", result: await api.split(trimmed, activeModel, controller.signal) }
+          : { status: "compare", result: await api.compare(trimmed, controller.signal) };
+      setOutcome(outcome);
+      setRuns((n) => n + 1);
     } catch (error) {
       if (controller.signal.aborted) return;
       setOutcome({ status: "error", message: error instanceof ApiError ? error.message : "Something went wrong." });
@@ -84,174 +83,174 @@ export function Reader() {
     if (outcome.status === "read" || outcome.status === "compare") void run(next);
   }
 
-  const words = outcome.status === "read" ? outcome.result.words : [];
-  const compounds = words.filter((w) => w.text.includes("-")).length;
+  const words = outcome.status === "read" ? annotate(outcome.result) : [];
+  const compounds = words.filter((w) => w.members.length > 1).length;
 
   return (
-    <div className="mx-auto max-w-7xl px-5 pt-10 pb-16 sm:px-8 lg:pt-14">
-      <section className="mb-10 max-w-3xl">
-        <p className="eyebrow">The Sanskrit reader</p>
-        <h1 className="mt-3 font-display text-[2.7rem] leading-[1.05] tracking-tight sm:text-6xl">
-          Every sentence, <em className="text-primary">word by word.</em>
+    <div className="mx-auto grid max-w-[88rem] px-5 sm:px-8 xl:grid-cols-[15rem_minmax(0,1fr)_23rem]">
+      {/* Margin: what this is, examples, server state. */}
+      <aside className="border-b border-border py-8 xl:border-r xl:border-b-0 xl:pr-8">
+        <h1 className="max-w-md text-[2rem] leading-[1.08] font-semibold tracking-[-0.02em] xl:text-[1.85rem]">
+          Split a Sanskrit sentence into its words.
         </h1>
-        <p className="mt-4 max-w-2xl text-[0.95rem] leading-relaxed text-muted-foreground">
-          Paste a line of Sanskrit. A neural model undoes the sandhi that fuses its words, splits compounds into their
-          members, and every word opens onto its possible lemmas in the Digital Corpus of Sanskrit and Monier-Williams.
+        <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
+          Sandhi fuses neighbouring words and their sounds. A neural model cuts the line apart, restores what was merged,
+          and every word opens onto its dictionary entries. What the model restored is marked in{" "}
+          <span className="rubric">red</span>.
         </p>
-      </section>
 
-      {offline && (
-        <div
-          role="status"
-          className="mb-6 flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
-        >
-          <p className="flex items-start gap-3">
-            <ServerOffIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
-            <span>
-              The segmentation server is not reachable, so the Reader cannot split text right now. The Research Lab still
-              works. Locally, start it with <code className="font-mono text-xs">uvicorn src.padaccheda.api:app</code>.
-            </span>
-          </p>
-          <Button variant="outline" size="sm" onClick={retry}>
-            <RotateCwIcon /> Retry
-          </Button>
-        </div>
-      )}
-
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-6">
-          <section className="rounded-xl border border-border bg-card/80 p-5 sm:p-6" aria-label="Input">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <Tabs value={mode} onValueChange={(v) => changeMode(v as Mode)}>
-                <TabsList>
-                  <TabsTrigger value="read">Read</TabsTrigger>
-                  <TabsTrigger value="compare">Compare models</TabsTrigger>
-                </TabsList>
-              </Tabs>
-              <HealthNote health={health} />
-            </div>
-
-            <label htmlFor="source" className="eyebrow mt-5 block">
-              Original text · Devanagari or IAST
-            </label>
-            <Textarea
-              id="source"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void run();
-              }}
-              rows={3}
-              maxLength={MAX_TEXT}
-              placeholder="कर्मण्येवाधिकारस्ते … or karmaṇy evādhikāras te …"
-              className="deva mt-2 min-h-28 resize-y border-none bg-transparent px-0 text-[1.6rem] leading-relaxed shadow-none focus-visible:ring-0 md:text-[1.6rem]"
-            />
-
-            <div className="mt-2 flex flex-wrap gap-2">
-              {EXAMPLES.map((ex) => (
-                <button
-                  key={ex.label}
-                  type="button"
-                  onClick={() => setText(ex.text)}
-                  className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
-                >
-                  {ex.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-5 flex flex-col gap-4 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-              {mode === "read" ? (
-                <ToggleGroup
-                  type="single"
-                  variant="outline"
-                  size="sm"
-                  value={activeModel}
-                  onValueChange={(v) => v && setModel(v as ModelId)}
-                  aria-label="Model"
-                >
-                  {MODELS.map((m) => (
-                    <ToggleGroupItem
-                      key={m.id}
-                      value={m.id}
-                      disabled={health.status === "online" && !loaded.includes(m.id)}
-                      className="text-xs"
-                    >
-                      <span className="size-2 rounded-full" style={{ background: m.color }} aria-hidden />
-                      {m.short}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              ) : (
-                <p className="text-xs text-muted-foreground">Runs all loaded models on the same text.</p>
-              )}
-              <div className="flex items-center gap-3 self-end sm:self-auto">
-                <span className="font-mono text-[0.7rem] text-muted-foreground tabular-nums">
-                  {trimmed.length}/{MAX_TEXT}
-                </span>
-                <Button onClick={() => void run()} disabled={!canRun || outcome.status === "loading"}>
-                  {outcome.status === "loading" ? <LoaderCircleIcon className="animate-spin" /> : <ArrowRightIcon />}
-                  {mode === "read" ? "Segment text" : "Compare"}
-                </Button>
-              </div>
-            </div>
-          </section>
-
-          <section className="rounded-xl border border-border bg-card/80 p-5 sm:p-6" aria-label="Segmented text" aria-busy={outcome.status === "loading"}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="eyebrow">{mode === "read" ? "Segmented text" : "Model comparison"}</p>
-              <div className="flex flex-wrap gap-2">
-                {mode === "read" && (
-                  <ToggleGroup type="single" variant="outline" size="sm" value={view} onValueChange={(v) => v && setView(v as View)} aria-label="View">
-                    <ToggleGroupItem value="words" className="text-xs">Words</ToggleGroupItem>
-                    <ToggleGroupItem value="sandhi" className="text-xs">Sandhi</ToggleGroupItem>
-                  </ToggleGroup>
+        <p className="label mt-8">Examples</p>
+        <ul className="mt-2 space-y-1">
+          {EXAMPLES.map((example) => (
+            <li key={example.label}>
+              <button
+                type="button"
+                onClick={() => setText(example.text)}
+                className={cn(
+                  "text-left text-sm underline-offset-4 hover:underline",
+                  text === example.text ? "text-foreground underline decoration-rubric" : "text-muted-foreground",
                 )}
-                <ToggleGroup type="single" variant="outline" size="sm" value={script} onValueChange={(v) => v && setScript(v as Script)} aria-label="Script">
-                  <ToggleGroupItem value="deva" className="deva text-sm">देवनागरी</ToggleGroupItem>
-                  <ToggleGroupItem value="iast" className="text-xs italic">IAST</ToggleGroupItem>
-                </ToggleGroup>
-              </div>
-            </div>
+              >
+                {example.label}
+              </button>
+            </li>
+          ))}
+        </ul>
 
-            <div className="mt-6 min-h-32">
-              {outcome.status === "idle" && (
-                <p className="py-8 text-sm text-muted-foreground">
-                  {mode === "read" ? "Press “Segment text” to split the line above." : "Press “Compare” to run every model on the line above."}
-                </p>
+        <ServerState health={health} onRetry={retry} />
+      </aside>
+
+      {/* The instrument. */}
+      <section className="min-w-0 py-8 xl:px-10" aria-label="Reader">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <TextSwitch
+            label="Mode"
+            value={mode}
+            onChange={changeMode}
+            options={[
+              { value: "read", label: "Read" },
+              { value: "compare", label: "Compare models" },
+            ]}
+          />
+          <span className="num text-[0.7rem] text-muted-foreground">
+            {trimmed.length} / {MAX_TEXT}
+          </span>
+        </div>
+
+        <label htmlFor="source" className="label mt-6 block">
+          Source, Devanagari or IAST
+        </label>
+        <div className="relative mt-1 border-b border-rule">
+          <textarea
+            id="source"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void run();
+            }}
+            rows={3}
+            maxLength={MAX_TEXT}
+            spellCheck={false}
+            placeholder="कर्मण्येवाधिकारस्ते … or karmaṇy evādhikāras te …"
+            className="deva block min-h-32 w-full resize-y bg-transparent py-2 text-[1.75rem] leading-[1.6] outline-none placeholder:text-muted-foreground/50 focus-visible:outline-none"
+          />
+          {loading && <Blade />}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          {mode === "read" ? (
+            <TextSwitch
+              label="Model"
+              value={activeModel}
+              onChange={setModel}
+              options={MODELS.map((m) => ({
+                value: m.id,
+                label: m.short,
+                disabled: health.status === "online" && !loaded.includes(m.id),
+                title: health.status === "online" && !loaded.includes(m.id) ? "Not loaded on this server" : m.name,
+              }))}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">Every loaded model on the same text.</p>
+          )}
+          <div className="flex items-center gap-4">
+            <span className="hidden font-mono text-[0.7rem] text-muted-foreground sm:inline">Ctrl + Enter</span>
+            <button
+              type="button"
+              onClick={() => void run()}
+              disabled={!canRun || loading}
+              className="h-10 bg-foreground px-6 font-mono text-xs font-medium tracking-[0.14em] text-background uppercase hover:bg-rubric disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-foreground"
+            >
+              {loading ? "Cutting" : mode === "read" ? "Split" : "Compare"}
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-12 flex flex-wrap items-baseline justify-between gap-3 border-b border-border pb-2">
+          <p className="label">{mode === "read" ? "Output" : "Comparison"}</p>
+          <div className="flex flex-wrap gap-x-6">
+            {mode === "read" && (
+              <TextSwitch
+                label="View"
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: "words", label: "Words" },
+                  { value: "sandhi", label: "Sandhi" },
+                ]}
+              />
+            )}
+            <TextSwitch
+              label="Script"
+              value={script}
+              onChange={setScript}
+              options={[
+                { value: "deva", label: <span className="deva">देवनागरी</span> },
+                { value: "iast", label: "IAST" },
+              ]}
+            />
+          </div>
+        </div>
+
+        <div className="mt-6 min-h-40" aria-busy={loading}>
+          {outcome.status === "idle" && (
+            <p className="text-sm text-muted-foreground">
+              {mode === "read" ? "Split the source to see its words here." : "Compare to run every model on the source."}
+            </p>
+          )}
+          {loading && <p className="label animate-pulse">Cutting the line</p>}
+          {outcome.status === "error" && <p className="text-sm text-destructive">{outcome.message}</p>}
+          {outcome.status === "read" && (
+            <Cut key={runs}>
+              {view === "words" || script === "iast" ? (
+                <SegmentedText words={words} script={script} selected={selected?.text ?? null} onSelect={select} />
+              ) : (
+                <SandhiView alignment={outcome.result.alignment} />
               )}
-              {outcome.status === "loading" && (
-                <div className="flex flex-wrap gap-3 py-2">
-                  {[24, 14, 28, 10, 20, 16].map((w, i) => (
-                    <Skeleton key={i} className="h-10" style={{ width: `${w * 4}px` }} />
-                  ))}
-                </div>
-              )}
-              {outcome.status === "error" && <p className="py-8 text-sm text-destructive">{outcome.message}</p>}
-              {outcome.status === "read" &&
-                (view === "words" || script === "iast" ? (
-                  <SegmentedText words={words} script={script} selected={selected?.text ?? null} onSelect={select} />
-                ) : (
-                  <SandhiView alignment={outcome.result.alignment} />
-                ))}
-              {outcome.status === "read" && view === "sandhi" && script === "iast" && (
+              {view === "sandhi" && script === "iast" && (
                 <p className="mt-4 text-xs text-muted-foreground">The sandhi view works on Devanagari aksharas; switch the script to see it.</p>
               )}
-              {outcome.status === "compare" && (
-                <CompareView result={outcome.result} script={script} selected={selected?.text ?? null} onSelect={select} />
-              )}
-            </div>
-
-            {outcome.status === "read" && (
-              <p className={cn("mt-6 border-t border-border pt-4 text-xs text-muted-foreground")}>
-                {words.length} word forms{compounds > 0 && ` · ${compounds} ${compounds === 1 ? "compound" : "compounds"}`} ·{" "}
-                {modelInfo(outcome.result.model)?.name} · {outcome.result.latency_ms} ms · select any word to explore it
-              </p>
-            )}
-          </section>
+            </Cut>
+          )}
+          {outcome.status === "compare" && (
+            <Cut key={runs}>
+              <CompareView result={outcome.result} script={script} selected={selected?.text ?? null} onSelect={select} />
+            </Cut>
+          )}
         </div>
 
-        <div ref={explorer} className="scroll-mt-4 lg:sticky lg:top-6 lg:self-start">
+        {outcome.status === "read" && (
+          <p className="num mt-8 border-t border-border pt-3 text-[0.7rem] text-muted-foreground">
+            {words.length} words
+            {compounds > 0 && ` · ${compounds} ${compounds === 1 ? "compound" : "compounds"}`} ·{" "}
+            {modelInfo(outcome.result.model)?.short} · {outcome.result.latency_ms} ms
+          </p>
+        )}
+      </section>
+
+      {/* Dictionary rail. */}
+      <div ref={dictionary} className="scroll-mt-4 border-t border-border py-8 xl:border-t-0 xl:border-l xl:pl-8">
+        <div className="xl:sticky xl:top-8">
           <LexicalExplorer member={selected} />
         </div>
       </div>
@@ -259,18 +258,27 @@ export function Reader() {
   );
 }
 
-function HealthNote({ health }: { health: ReturnType<typeof useHealth>["state"] }) {
-  const label =
-    health.status === "checking"
-      ? "Connecting…"
-      : health.status === "offline"
-        ? "Server offline"
-        : `${health.health.models.length} models ready`;
-  const tone = health.status === "online" ? "bg-sage" : health.status === "offline" ? "bg-destructive" : "bg-gold animate-pulse";
+function ServerState({ health, onRetry }: { health: HealthState; onRetry: () => void }) {
   return (
-    <p className="flex items-center gap-2 text-xs text-muted-foreground">
-      <span className={cn("size-1.5 rounded-full", tone)} aria-hidden />
-      {label}
-    </p>
+    <div className="mt-10 border-t border-border pt-3 font-mono text-[0.7rem] leading-relaxed text-muted-foreground">
+      {health.status === "checking" && <p className="animate-pulse">Connecting to the API</p>}
+      {health.status === "online" && (
+        <p>
+          API online · {health.health.models.length} {health.health.models.length === 1 ? "model" : "models"}
+          {!health.health.lexicon && " · no dictionary"}
+        </p>
+      )}
+      {health.status === "offline" && (
+        <>
+          <p className="rubric">API not reachable.</p>
+          <p className="mt-1">
+            The Reader needs it; the Research page does not. Locally: <code>uvicorn src.padaccheda.api:app</code>.
+          </p>
+          <button type="button" onClick={onRetry} className="mt-2 text-foreground underline underline-offset-4 hover:text-rubric">
+            Retry
+          </button>
+        </>
+      )}
+    </div>
   );
 }

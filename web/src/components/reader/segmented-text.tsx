@@ -2,84 +2,94 @@
 
 import { motion, useReducedMotion } from "motion/react";
 
-import type { Word } from "@/lib/api";
+import type { AnnotatedWord, Member } from "@/lib/annotate";
 import { cn } from "@/lib/utils";
 
 export type Script = "deva" | "iast";
-export type Member = { text: string; iast: string };
-
-/** Compound members, in both scripts. Transliteration keeps hyphens, so the parts line up. */
-export function membersOf(word: Word): Member[] {
-  const texts = word.text.split("-");
-  const iasts = word.iast.split("-");
-  return texts.map((text, i) => ({ text, iast: iasts[i] ?? text }));
-}
 
 type Props = {
-  words: Word[];
+  words: AnnotatedWord[];
   script: Script;
   selected: string | null;
   onSelect: (member: Member) => void;
-  marked?: (word: Word) => boolean;
+  disputed?: (word: AnnotatedWord) => boolean;
   size?: "lg" | "sm";
-  animate?: boolean;
 };
 
-export function SegmentedText({ words, script, selected, onSelect, marked, size = "lg", animate = true }: Props) {
-  const reduceMotion = useReducedMotion();
-  const play = animate && !reduceMotion;
+/**
+ * The split line. Words start pressed together, as in the input, and spring
+ * apart; restored characters are inked in red. Every compound member is its
+ * own button.
+ */
+export function SegmentedText({ words, script, selected, onSelect, disputed, size = "lg" }: Props) {
+  const still = useReducedMotion();
 
   return (
-    <ul className={cn("flex flex-wrap items-baseline", size === "lg" ? "gap-x-2 gap-y-3" : "gap-x-1.5 gap-y-2")}>
-      {words.map((word, i) => {
-        const members = membersOf(word);
-        const compound = members.length > 1;
+    <ul className={cn("flex flex-wrap items-baseline", size === "lg" ? "gap-x-[0.55em] gap-y-1" : "gap-x-[0.45em] gap-y-0.5")}>
+      {words.map((annotated, i) => {
+        const compound = annotated.members.length > 1;
         return (
           <motion.li
-            key={`${i}-${word.text}`}
-            initial={play ? { opacity: 0, y: 8, filter: "blur(3px)" } : false}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.35, delay: play ? Math.min(i * 0.035, 0.8) : 0, ease: [0.22, 1, 0.36, 1] }}
+            key={`${i}-${annotated.word.text}`}
+            initial={still ? false : { x: -Math.min(i, 14) * 7 }}
+            animate={{ x: 0 }}
+            transition={{ type: "spring", stiffness: 260, damping: 17, delay: 0.32 }}
             className={cn(
-              "flex items-baseline rounded-md",
-              compound && "bg-secondary/70 px-1 ring-1 ring-border/80 ring-inset",
-              marked?.(word) && "outline-2 outline-offset-2 outline-gold outline-dashed",
+              "flex items-baseline",
+              disputed?.(annotated) && "underline decoration-rubric decoration-wavy decoration-1 underline-offset-[0.35em]",
             )}
             title={compound ? "Compound: each member can be looked up" : undefined}
           >
-            {members.map((member, j) => (
+            {annotated.members.map((member, j) => (
               <span key={j} className="flex items-baseline">
                 {j > 0 && (
-                  <span className="px-px text-gold" aria-hidden>
+                  <span className="rubric px-px font-sans text-[0.7em]" aria-hidden>
                     -
                   </span>
                 )}
-                <button
-                  type="button"
-                  onClick={() => onSelect(member)}
-                  aria-pressed={selected === member.text}
-                  aria-label={`Look up ${member.iast}`}
-                  className={cn(
-                    "rounded-[5px] px-1.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    "hover:bg-accent hover:text-accent-foreground",
-                    selected === member.text && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
-                    script === "deva" ? "deva" : "font-sans italic",
-                    size === "lg"
-                      ? script === "deva"
-                        ? "text-[1.7rem]"
-                        : "text-[1.3rem] leading-relaxed"
-                      : script === "deva"
-                        ? "text-xl"
-                        : "text-base leading-relaxed",
-                  )}
-                >
-                  {script === "deva" ? member.text : member.iast}
-                </button>
+                <MemberButton member={member} script={script} active={selected === member.text} size={size} onSelect={onSelect} />
               </span>
             ))}
           </motion.li>
         );
       })}
     </ul>
+  );
+}
+
+function MemberButton({ member, script, active, size, onSelect }: {
+  member: Member;
+  script: Script;
+  active: boolean;
+  size: "lg" | "sm";
+  onSelect: (member: Member) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(member)}
+      aria-pressed={active}
+      aria-label={`Look up ${member.iast}`}
+      className={cn(
+        "border-b-2 border-transparent px-[0.08em] hover:border-foreground",
+        active && "border-rubric hover:border-rubric",
+        script === "deva" ? "deva" : "font-sans",
+        size === "lg"
+          ? script === "deva" ? "text-[2rem] leading-[1.5]" : "text-[1.45rem] leading-[1.6]"
+          : script === "deva" ? "text-[1.35rem] leading-[1.5]" : "text-[1.05rem] leading-[1.6]",
+      )}
+    >
+      {script === "iast"
+        ? member.iast
+        : member.segments.map((s, k) =>
+            s.restored ? (
+              <span key={k} className="rubric motion-safe:animate-settle">
+                {s.text}
+              </span>
+            ) : (
+              s.text
+            ),
+          )}
+    </button>
   );
 }
