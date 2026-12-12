@@ -1,9 +1,6 @@
 """Gradio reading assistant: paste Sanskrit, get words, look each one up.
 
     python -m src.padaccheda.app --system byt5 --checkpoint models/padaccheda/byt5
-
-Glosses are possible dictionary meanings of the lemma, not a translation of
-the word in its context, and the splitter can be wrong; the page says so.
 """
 import argparse
 import html
@@ -20,11 +17,6 @@ EXAMPLES = [
     "धर्मक्षेत्रे कुरुक्षेत्रे समवेता युयुत्सवः । मामकाः पाण्डवाश्चैव किमकुर्वत सञ्जय ॥",
     "vāsāṃsi jīrṇāni yathā vihāya navāni gṛhṇāti naro 'parāṇi",
 ]
-
-NOTE = ("Splits come from a neural model and can be wrong. Meanings are possible dictionary "
-        "senses of the lemma (DCS, CC BY 4.0; Monier-Williams 1899 via Cologne, CC BY-NC-SA 3.0), "
-        "not a translation of the word in context.")
-
 
 def render_candidates(word: str, candidates: list[Candidate]) -> str:
     if not candidates:
@@ -69,7 +61,6 @@ def build_app(pipe: Padaccheda) -> gr.Blocks:
         chips = gr.Radio(label="Words", choices=[])
         details = gr.HTML()
         words = gr.State([])
-        gr.Markdown(f"<small>{NOTE}</small>")
 
         for event in (run.click, source.submit):
             event(segment, source, [output, chips, words, details])

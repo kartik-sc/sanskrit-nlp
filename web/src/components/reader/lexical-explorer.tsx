@@ -101,15 +101,14 @@ export function LexicalExplorer({ member }: { member: Member | null }) {
           {lookup.status === "done" &&
             (lookup.result.candidates.length === 0 ? (
               <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-                No dictionary entry for this form. It may be rare, a proper name, or a segmentation error.
+                No dictionary entry for this form.
               </p>
             ) : (
               <>
                 <p className="mt-4 mb-5 font-mono text-[0.7rem] leading-relaxed text-muted-foreground">
                   {lookup.result.candidates.length === 1
                     ? "One possible lemma."
-                    : `${lookup.result.candidates.length} possible lemmas, most frequent in DCS first.`}{" "}
-                  Frequency is corpus evidence for this form, not a reading of this sentence.
+                    : `${lookup.result.candidates.length} possible lemmas, most frequent in DCS first.`}
                 </p>
                 {lookup.result.candidates.map((c, i) => (
                   <Candidate

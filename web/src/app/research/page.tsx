@@ -435,8 +435,7 @@ export default function ResearchPage() {
           lede={
             <p>
               The Reader&apos;s dictionary maps each split form to candidate lemmas using DCS analyses, then attaches DCS glosses
-              and Monier-Williams senses. Candidates are ordered by how often DCS gives each analysis, which is corpus
-              evidence, not a judgement about a particular verse.
+              and Monier-Williams senses. Candidates are ordered by how often DCS gives each analysis.
             </p>
           }
         >
